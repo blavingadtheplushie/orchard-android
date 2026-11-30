@@ -15,11 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -39,9 +36,14 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ink.blavingad.orchard.data.model.RecentBuild
 import ink.blavingad.orchard.data.remote.ApiFactory
-import ink.blavingad.orchard.ui.ExpressiveCard
+import ink.blavingad.orchard.ui.BuildProgress
+import ink.blavingad.orchard.ui.EmptyState
+import ink.blavingad.orchard.ui.ErrorState
+import ink.blavingad.orchard.ui.LoadingState
+import ink.blavingad.orchard.ui.OrchardCard
 import ink.blavingad.orchard.ui.SectionHeader
 import ink.blavingad.orchard.ui.StatusChip
+import ink.blavingad.orchard.ui.relativeTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -50,10 +52,12 @@ import javax.inject.Inject
 data class ActivityUiState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
-    val active: List<RecentBuild> = emptyList(),
+    val active: List<RecentBuild> = active_placeholder(),
     val recent: List<RecentBuild> = emptyList(),
     val error: String? = null,
 )
+
+private fun active_placeholder() = emptyList<RecentBuild>()
 
 @HiltViewModel
 class ActivityViewModel @Inject constructor(
@@ -118,30 +122,16 @@ fun ActivityScreen(
         )
 
         when {
-            state.loading -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        LoadingIndicator()
-                        Spacer(Modifier.height(16.dp))
-                        Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+            state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingState() }
+            state.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                ErrorState(state.error.orEmpty(), onRetry = { viewModel.refresh() })
             }
-            state.error != null -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Outlined.CloudOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(48.dp),
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(8.dp))
-                        Button(onClick = { viewModel.refresh() }) { Text("Retry") }
-                    }
-                }
+            state.active.isEmpty() && state.recent.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    icon = Icons.Outlined.History,
+                    title = "No builds yet",
+                    subtitle = "Deploy an app or push to a connected repo",
+                )
             }
             else -> {
                 PullToRefreshBox(
@@ -151,12 +141,12 @@ fun ActivityScreen(
                 ) {
                     LazyColumn(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (state.active.isNotEmpty()) {
                             item { SectionHeader("Building now") }
                             items(state.active, key = { "active-${it.id}" }) { build ->
-                                BuildCard(build, onOpenApp)
+                                BuildCard(build, onOpenApp, active = true)
                             }
                             item { Spacer(Modifier.height(4.dp)) }
                         }
@@ -164,14 +154,14 @@ fun ActivityScreen(
                         if (state.recent.isEmpty()) {
                             item {
                                 Text(
-                                    "No builds yet",
+                                    "No recent builds",
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
                         } else {
                             items(state.recent, key = { it.id }) { build ->
-                                BuildCard(build, onOpenApp)
+                                BuildCard(build, onOpenApp, active = false)
                             }
                         }
                     }
@@ -182,8 +172,8 @@ fun ActivityScreen(
 }
 
 @Composable
-private fun BuildCard(build: RecentBuild, onOpenApp: (String) -> Unit) {
-    ExpressiveCard(
+private fun BuildCard(build: RecentBuild, onOpenApp: (String) -> Unit, active: Boolean) {
+    OrchardCard(
         onClick = { build.deployment?.id?.let(onOpenApp) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -194,6 +184,7 @@ private fun BuildCard(build: RecentBuild, onOpenApp: (String) -> Unit) {
             )
             StatusChip(status = build.deployment?.buildStatus ?: build.triggerType)
         }
+        if (active) BuildProgress()
         build.commitMessage?.let {
             Text(
                 it,
@@ -213,7 +204,8 @@ private fun BuildCard(build: RecentBuild, onOpenApp: (String) -> Unit) {
             }
             Spacer(Modifier.weight(1f))
             Text(
-                build.triggerType ?: "",
+                listOfNotNull(build.triggerType, relativeTime(build.buildCompletedAt ?: build.createdAt))
+                    .joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -23,10 +23,10 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,7 +42,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ink.blavingad.orchard.data.Account
 import ink.blavingad.orchard.data.AccountRepository
-import ink.blavingad.orchard.ui.ExpressiveCard
+import ink.blavingad.orchard.ui.OrchardCard
 import ink.blavingad.orchard.ui.SectionHeader
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -78,45 +78,45 @@ fun SettingsScreen(
     val activeId by viewModel.activeAccountId.collectAsState()
     var confirmDelete by remember { mutableStateOf<Account?>(null) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        item {
-            TopAppBar(
-                title = { Text("Settings") },
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            )
-        }
-        item { SectionHeader("Accounts") }
-        items(accounts, key = { it.id }) { account ->
-            AccountCard(
-                account = account,
-                active = account.id == (activeId ?: accounts.firstOrNull()?.id),
-                onSelect = { viewModel.setActive(account.id) },
-                onRemove = { confirmDelete = account },
-            )
-        }
-        item {
-            FilledTonalButton(onClick = onAddAccount, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Outlined.Dns, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Add another account")
-            }
-        }
-        item { SectionHeader("About") }
-        item {
-            ExpressiveCard {
-                Text("Orchard", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Unofficial Android client for Orchard PaaS. " +
-                        "Version 0.1.5.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text("Settings") },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item { SectionHeader("Accounts") }
+            items(accounts, key = { it.id }) { account ->
+                AccountCard(
+                    account = account,
+                    active = account.id == (activeId ?: accounts.firstOrNull()?.id),
+                    onSelect = { viewModel.setActive(account.id) },
+                    onRemove = { confirmDelete = account },
                 )
+            }
+            item {
+                FilledTonalButton(onClick = onAddAccount, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.Dns, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Add another account")
+                }
+            }
+            item { SectionHeader("About") }
+            item {
+                OrchardCard {
+                    Text("Orchard", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Unofficial Android client for Orchard PaaS. " +
+                            "Version 0.2.0.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -144,10 +144,12 @@ private fun AccountCard(
     onSelect: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    ExpressiveCard(
+    OrchardCard(
         onClick = onSelect,
         containerColor = if (active) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerLow,
+        borderColor = if (active) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.outlineVariant,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -168,7 +170,14 @@ private fun AccountCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            RadioButton(selected = active, onClick = onSelect)
+            if (active) {
+                Text(
+                    "Active",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             IconButton(onClick = onRemove) {
                 Icon(Icons.Outlined.Delete, contentDescription = "Remove")
             }

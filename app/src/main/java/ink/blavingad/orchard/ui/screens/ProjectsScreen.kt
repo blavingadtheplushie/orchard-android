@@ -16,15 +16,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.RocketLaunch
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -36,7 +34,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -44,8 +41,12 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ink.blavingad.orchard.data.model.Project
 import ink.blavingad.orchard.data.remote.ApiFactory
-import ink.blavingad.orchard.ui.ExpressiveCard
+import ink.blavingad.orchard.ui.EmptyState
+import ink.blavingad.orchard.ui.ErrorState
+import ink.blavingad.orchard.ui.LoadingState
+import ink.blavingad.orchard.ui.OrchardCard
 import ink.blavingad.orchard.ui.StatusChip
+import ink.blavingad.orchard.ui.StatusDot
 import ink.blavingad.orchard.ui.statusKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -130,50 +131,18 @@ fun ProjectsScreen(
         )
 
         when {
-            state.loading -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        LoadingIndicator()
-                        Spacer(Modifier.height(16.dp))
-                        Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+            state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingState() }
+            state.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                ErrorState(state.error.orEmpty(), onRetry = { viewModel.refresh() })
             }
-            state.error != null -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Outlined.CloudOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(48.dp),
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(8.dp))
-                        Button(onClick = { viewModel.refresh() }) { Text("Retry") }
-                    }
-                }
-            }
-            state.projects.isEmpty() -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Outlined.RocketLaunch,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(56.dp),
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text("No projects yet", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Create one to deploy your first app",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Button(onClick = onCreateProject) { Text("New project") }
-                    }
-                }
+            state.projects.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    icon = Icons.Outlined.FolderOpen,
+                    title = "No projects yet",
+                    subtitle = "Create one to deploy your first app",
+                    actionLabel = "New project",
+                    onAction = onCreateProject,
+                )
             }
             else -> {
                 PullToRefreshBox(
@@ -182,8 +151,8 @@ fun ProjectsScreen(
                     state = rememberPullToRefreshState(),
                 ) {
                     LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(state.projects, key = { it.id }) { project ->
                             ProjectCard(
@@ -205,7 +174,7 @@ private fun ProjectCard(
     onOpenApp: (String) -> Unit,
     onDeployNew: (String) -> Unit,
 ) {
-    ExpressiveCard {
+    OrchardCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 project.name,
@@ -227,21 +196,31 @@ private fun ProjectCard(
             )
         }
         if (project.deployments.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             project.deployments.forEach { dep ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
+                        .padding(vertical = 3.dp),
                 ) {
-                    StatusChip(status = dep.status, modifier = Modifier.weight(1f))
-                    androidx.compose.material3.IconButton(onClick = { onOpenApp(dep.id) }) {
+                    StatusDot(status = dep.status)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        dep.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusChip(status = dep.status)
+                    Spacer(Modifier.width(6.dp))
+                    FilledTonalIconButton(
+                        onClick = { onOpenApp(dep.id) },
+                        modifier = Modifier.size(34.dp),
+                    ) {
                         Icon(
                             Icons.Outlined.RocketLaunch,
                             contentDescription = "Open ${dep.name}",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }

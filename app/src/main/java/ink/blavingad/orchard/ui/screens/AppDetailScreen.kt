@@ -66,11 +66,12 @@ import ink.blavingad.orchard.data.model.EnvVar
 import ink.blavingad.orchard.data.model.LogEntry
 import ink.blavingad.orchard.data.model.ScaleRequest
 import ink.blavingad.orchard.data.remote.ApiFactory
-import ink.blavingad.orchard.ui.ExpressiveCard
+import ink.blavingad.orchard.ui.BuildProgress
 import ink.blavingad.orchard.ui.InfoRow
+import ink.blavingad.orchard.ui.OrchardCard
 import ink.blavingad.orchard.ui.SectionHeader
 import ink.blavingad.orchard.ui.StatusChip
-import ink.blavingad.orchard.ui.statusColor
+import ink.blavingad.orchard.ui.relativeTime
 import ink.blavingad.orchard.ui.statusKind
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -182,7 +183,6 @@ class AppDetailViewModel @Inject constructor(
     fun stop() = action("Stop") { apiFactory.api().scale(deploymentId, ScaleRequest(0)) }
     fun delete(onDone: () -> Unit) {
         action("Delete") { apiFactory.api().deleteDeployment(deploymentId) }
-        // navigating back immediately; the action's snackbar is lost, acceptable
         onDone()
     }
 
@@ -278,9 +278,9 @@ fun AppDetailScreen(
                 else -> {
                     val dep = state.deployment ?: return@Column
                     PrimaryTabRow(selectedTabIndex = tab) {
-                        Tab(selected = tab == 0, onClick = { tab = 0; viewModel.loadLogs() },
+                        Tab(selected = tab == 0, onClick = { tab = 0 },
                             text = { Text("Overview") })
-                        Tab(selected = tab == 1, onClick = { tab = 1 },
+                        Tab(selected = tab == 1, onClick = { tab = 1; viewModel.loadLogs() },
                             text = { Text("Logs") })
                         Tab(selected = tab == 2, onClick = { tab = 2 },
                             text = { Text("Builds") })
@@ -319,11 +319,11 @@ private fun OverviewTab(dep: Deployment, state: AppDetailUiState, viewModel: App
     val uriHandler = LocalUriHandler.current
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ExpressiveCard {
-                Text("URLs", style = MaterialTheme.typography.titleSmall)
+            OrchardCard {
+                SectionHeader("URLs")
                 dep.ingresses.forEach { ingress ->
                     val url = ingress.url ?: "https://${ingress.host}/"
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -354,9 +354,9 @@ private fun OverviewTab(dep: Deployment, state: AppDetailUiState, viewModel: App
             }
         }
         item {
-            ExpressiveCard {
-                Text("Actions", style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(6.dp))
+            OrchardCard {
+                SectionHeader("Actions")
+                Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(
                         onClick = { viewModel.restart() },
@@ -393,11 +393,14 @@ private fun OverviewTab(dep: Deployment, state: AppDetailUiState, viewModel: App
             }
         }
         item {
-            ExpressiveCard {
+            OrchardCard {
+                SectionHeader("Info")
+                Spacer(Modifier.height(4.dp))
                 InfoRow("Image", dep.image ?: "-", monospace = true)
                 InfoRow("Replicas", "${dep.replicas ?: 0}")
                 dep.githubRepo?.let { InfoRow("Repository", it, monospace = true) }
                 dep.githubBranch?.let { InfoRow("Branch", it, monospace = true) }
+                dep.updatedAt?.let { InfoRow("Updated", relativeTime(it) ?: it) }
             }
         }
     }
@@ -408,7 +411,13 @@ private fun LogsTab(logs: List<LogEntry>, viewModel: AppDetailViewModel) {
     if (logs.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TextButton(onClick = { viewModel.loadLogs() }) { Text("Load logs") }
+                Text(
+                    "Logs aren't loaded yet",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(onClick = { viewModel.loadLogs() }) { Text("Load logs") }
             }
         }
         return
@@ -428,9 +437,9 @@ private fun LogsTab(logs: List<LogEntry>, viewModel: AppDetailViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 color = when (entry.level?.lowercase()) {
-                    "error", "fatal" -> Color(0xFFFFB4AB)
-                    "warn", "warning" -> Color(0xFFFFD48A)
-                    else -> Color(0xFFB5CCB5)
+                    "error", "fatal" -> MaterialTheme.colorScheme.error
+                    "warn", "warning" -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 modifier = Modifier.padding(vertical = 1.dp),
             )
@@ -448,10 +457,10 @@ private fun BuildsTab(builds: List<BuildRun>) {
     }
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(builds, key = { it.id }) { run ->
-            ExpressiveCard {
+            OrchardCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         run.status.replaceFirstChar { it.uppercase() },
@@ -465,6 +474,7 @@ private fun BuildsTab(builds: List<BuildRun>) {
                     )
                 }
                 StatusChip(status = run.status)
+                if (statusKind(run.status) == ink.blavingad.orchard.ui.StatusKind.BUILDING) BuildProgress()
                 run.commitMessage?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                 }
@@ -491,11 +501,12 @@ private fun SettingsTab(
 ) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ExpressiveCard {
-                Text("Environment variables", style = MaterialTheme.typography.titleSmall)
+            OrchardCard {
+                SectionHeader("Environment variables")
+                Spacer(Modifier.height(4.dp))
                 if (env.isEmpty()) {
                     Text("None", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
@@ -520,8 +531,15 @@ private fun SettingsTab(
             }
         }
         item {
-            ExpressiveCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
-                Text("Danger zone", style = MaterialTheme.typography.titleSmall)
+            OrchardCard(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.4f),
+            ) {
+                Text(
+                    "Danger zone",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
                 Spacer(Modifier.height(6.dp))
                 OutlinedButton(onClick = onDelete) { Text("Delete app") }
             }

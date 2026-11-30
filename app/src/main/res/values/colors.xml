@@ -2,4 +2,5 @@
 <resources>
     <color name="ic_launcher_background">#BF3747</color>
     <color name="orchard_background">#FFFBFF</color>
+    <color name="orchard_background_dark">#201A1A</color>
 </resources>

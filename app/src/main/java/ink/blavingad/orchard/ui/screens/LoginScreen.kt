@@ -195,8 +195,15 @@ fun LoginScreen(
                 }
                 Text("Sign in")
             }
-            TextButton(onClick = onCancel ?: { /* help: where to find the token */ }) {
-                Text(if (onCancel != null) "Cancel" else "Token: Account settings → API tokens")
+            TextButton(onClick = onCancel ?: {}) {
+                Text(if (onCancel != null) "Cancel" else "Where's my token?")
+            }
+            if (onCancel == null) {
+                Text(
+                    "Account settings → API tokens (scope: deploy)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
