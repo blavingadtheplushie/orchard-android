@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,16 +16,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
@@ -38,6 +40,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,8 +51,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,6 +66,12 @@ import ink.blavingad.orchard.data.model.EnvVar
 import ink.blavingad.orchard.data.model.LogEntry
 import ink.blavingad.orchard.data.model.ScaleRequest
 import ink.blavingad.orchard.data.remote.ApiFactory
+import ink.blavingad.orchard.ui.ExpressiveCard
+import ink.blavingad.orchard.ui.InfoRow
+import ink.blavingad.orchard.ui.SectionHeader
+import ink.blavingad.orchard.ui.StatusChip
+import ink.blavingad.orchard.ui.statusColor
+import ink.blavingad.orchard.ui.statusKind
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -230,15 +239,7 @@ fun AppDetailScreen(
                             state.deployment?.name ?: "…",
                             style = MaterialTheme.typography.titleLarge,
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            StatusDot(status = state.deployment?.status ?: "")
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                state.deployment?.status ?: "",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        StatusChip(status = state.deployment?.status)
                     }
                 },
                 navigationIcon = {
@@ -254,6 +255,9 @@ fun AppDetailScreen(
                         Icon(Icons.Outlined.Delete, contentDescription = "Delete app")
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
             )
 
             when {
@@ -312,81 +316,88 @@ fun AppDetailScreen(
 
 @Composable
 private fun OverviewTab(dep: Deployment, state: AppDetailUiState, viewModel: AppDetailViewModel) {
+    val uriHandler = LocalUriHandler.current
     LazyColumn(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("URLs", style = MaterialTheme.typography.titleSmall)
-                    dep.ingresses.forEach { ingress ->
+            ExpressiveCard {
+                Text("URLs", style = MaterialTheme.typography.titleSmall)
+                dep.ingresses.forEach { ingress ->
+                    val url = ingress.url ?: "https://${ingress.host}/"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            ingress.url ?: "https://${ingress.host}/",
+                            url,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
                         )
-                    }
-                    if (dep.ingresses.isEmpty()) Text("No public URL")
-                }
-            }
-        }
-        item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Actions", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.restart() }, enabled = !state.actionBusy) {
-                            Icon(Icons.Outlined.RestartAlt, contentDescription = null, Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Restart")
-                        }
-                        OutlinedButton(onClick = { viewModel.rebuild() }, enabled = !state.actionBusy) {
-                            Text("Rebuild")
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.rollback() }, enabled = !state.actionBusy) {
-                            Text("Rollback")
-                        }
-                        OutlinedButton(
-                            onClick = { viewModel.stop() },
-                            enabled = !state.actionBusy && (dep.replicas ?: 0) > 0,
+                        FilledTonalIconButton(
+                            onClick = { runCatching { uriHandler.openUri(url) } },
                         ) {
-                            Text("Stop")
+                            Icon(
+                                Icons.Outlined.OpenInNew,
+                                contentDescription = "Open $url",
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                     }
+                }
+                if (dep.ingresses.isEmpty()) {
+                    Text(
+                        "No public URL",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }
         item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Image", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        dep.image ?: "-",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text("Replicas: ${dep.replicas ?: 0}", style = MaterialTheme.typography.bodySmall)
+            ExpressiveCard {
+                Text("Actions", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(
+                        onClick = { viewModel.restart() },
+                        enabled = !state.actionBusy,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Outlined.RestartAlt, contentDescription = null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Restart")
+                    }
+                    FilledTonalButton(
+                        onClick = { viewModel.rebuild() },
+                        enabled = !state.actionBusy,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Outlined.RocketLaunch, contentDescription = null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Rebuild")
+                    }
                 }
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { viewModel.rollback() },
+                        enabled = !state.actionBusy,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Rollback") }
+                    OutlinedButton(
+                        onClick = { viewModel.stop() },
+                        enabled = !state.actionBusy && (dep.replicas ?: 0) > 0,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Stop") }
+                }
+            }
+        }
+        item {
+            ExpressiveCard {
+                InfoRow("Image", dep.image ?: "-", monospace = true)
+                InfoRow("Replicas", "${dep.replicas ?: 0}")
+                dep.githubRepo?.let { InfoRow("Repository", it, monospace = true) }
+                dep.githubBranch?.let { InfoRow("Branch", it, monospace = true) }
             }
         }
     }
@@ -408,7 +419,7 @@ private fun LogsTab(logs: List<LogEntry>, viewModel: AppDetailViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerLowest),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+        contentPadding = PaddingValues(12.dp),
     ) {
         items(logs.size) { index ->
             val entry = logs[logs.size - 1 - index] // newest first
@@ -436,41 +447,34 @@ private fun BuildsTab(builds: List<BuildRun>) {
         return
     }
     LazyColumn(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(builds, key = { it.id }) { run ->
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusDot(status = run.status)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            run.status.replaceFirstChar { it.uppercase() },
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            run.triggerType ?: "",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    run.commitMessage?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2)
-                    }
-                    run.branch?.let {
-                        Text(
-                            "$it @ ${run.commitSha?.take(7) ?: "-"}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            ExpressiveCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        run.status.replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        run.triggerType ?: "",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                StatusChip(status = run.status)
+                run.commitMessage?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                }
+                run.branch?.let {
+                    Text(
+                        "$it @ ${run.commitSha?.take(7) ?: "-"}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -486,53 +490,40 @@ private fun SettingsTab(
     onDelete: () -> Unit,
 ) {
     LazyColumn(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Environment variables", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(8.dp))
-                    if (env.isEmpty()) {
-                        Text("None", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        env.forEach { variable ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                                Text(
-                                    variable.key,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    if (variable.secret) "••••••" else (variable.value ?: ""),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontFamily = FontFamily.Monospace,
-                                    maxLines = 1,
-                                )
-                            }
+            ExpressiveCard {
+                Text("Environment variables", style = MaterialTheme.typography.titleSmall)
+                if (env.isEmpty()) {
+                    Text("None", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    env.forEach { variable ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(
+                                variable.key,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (variable.secret) "••••••" else (variable.value ?: ""),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
             }
         }
         item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                ),
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Danger zone", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = onDelete) { Text("Delete app") }
-                }
+            ExpressiveCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
+                Text("Danger zone", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(onClick = onDelete) { Text("Delete app") }
             }
         }
     }

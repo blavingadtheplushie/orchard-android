@@ -2,6 +2,7 @@ package ink.blavingad.orchard.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,15 +16,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,14 +42,15 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ink.blavingad.orchard.data.Account
 import ink.blavingad.orchard.data.AccountRepository
+import ink.blavingad.orchard.ui.ExpressiveCard
+import ink.blavingad.orchard.ui.SectionHeader
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class AccountsViewModel @Inject constructor(
+class SettingsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
 ) : ViewModel() {
     val accounts = accountRepository.accounts
@@ -70,69 +70,53 @@ class AccountsViewModel @Inject constructor(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AccountsScreen(
-    onDone: () -> Unit,
-    onAddAccount: () -> Unit = {},
-    viewModel: AccountsViewModel = hiltViewModel(),
+fun SettingsScreen(
+    onAddAccount: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val accounts by viewModel.accounts.collectAsState()
     val activeId by viewModel.activeAccountId.collectAsState()
     var confirmDelete by remember { mutableStateOf<Account?>(null) }
 
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text("Accounts") },
-            actions = {
-                IconButton(onClick = onAddAccount) {
-                    Icon(Icons.Outlined.Dns, contentDescription = "Add account")
-                }
-            },
-        )
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(accounts, key = { it.id }) { account ->
-                Card(
-                    onClick = { viewModel.setActive(account.id) },
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (account.id == (activeId ?: accounts.firstOrNull()?.id))
-                            MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    ) {
-                        RadioButton(
-                            selected = account.id == (activeId ?: accounts.firstOrNull()?.id),
-                            onClick = { viewModel.setActive(account.id) },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                account.username ?: account.email ?: account.id,
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                account.baseUrl,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = { confirmDelete = account }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = "Remove")
-                        }
-                    }
-                }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            TopAppBar(
+                title = { Text("Settings") },
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            )
+        }
+        item { SectionHeader("Accounts") }
+        items(accounts, key = { it.id }) { account ->
+            AccountCard(
+                account = account,
+                active = account.id == (activeId ?: accounts.firstOrNull()?.id),
+                onSelect = { viewModel.setActive(account.id) },
+                onRemove = { confirmDelete = account },
+            )
+        }
+        item {
+            FilledTonalButton(onClick = onAddAccount, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.Dns, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Add another account")
             }
-            item {
-                OutlinedButton(onClick = onAddAccount, modifier = Modifier.fillMaxWidth()) {
-                    Text("Add another account")
-                }
+        }
+        item { SectionHeader("About") }
+        item {
+            ExpressiveCard {
+                Text("Orchard", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Unofficial Android client for Orchard PaaS. " +
+                        "Version 0.1.5.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -150,5 +134,44 @@ fun AccountsScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
         )
+    }
+}
+
+@Composable
+private fun AccountCard(
+    account: Account,
+    active: Boolean,
+    onSelect: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    ExpressiveCard(
+        onClick = onSelect,
+        containerColor = if (active) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Outlined.Person,
+                contentDescription = null,
+                tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    account.username ?: account.email ?: account.id,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    account.baseUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            RadioButton(selected = active, onClick = onSelect)
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Outlined.Delete, contentDescription = "Remove")
+            }
+        }
     }
 }

@@ -3,8 +3,6 @@ package ink.blavingad.orchard.ui
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.padding
@@ -23,13 +21,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ink.blavingad.orchard.data.AccountRepository
-import ink.blavingad.orchard.ui.screens.AccountsScreen
 import ink.blavingad.orchard.ui.screens.ActivityScreen
 import ink.blavingad.orchard.ui.screens.AppDetailScreen
 import ink.blavingad.orchard.ui.screens.CreateProjectScreen
 import ink.blavingad.orchard.ui.screens.DeployNewScreen
 import ink.blavingad.orchard.ui.screens.LoginScreen
 import ink.blavingad.orchard.ui.screens.ProjectsScreen
+import ink.blavingad.orchard.ui.screens.SettingsScreen
 import ink.blavingad.orchard.ui.theme.OrchardTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -61,7 +59,8 @@ fun OrchardAppRoot(rootViewModel: RootViewModel = hiltViewModel()) {
 object Routes {
     const val PROJECTS = "projects"
     const val ACTIVITY = "activity"
-    const val ACCOUNTS = "accounts"
+    const val SETTINGS = "settings"
+    const val ADD_ACCOUNT = "add-account"
     const val CREATE_PROJECT = "create-project"
     const val DEPLOY_NEW = "deploy-new/{projectId}"
     const val APP_DETAIL = "app/{deploymentId}"
@@ -75,9 +74,12 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    val showBottomBar = currentRoute in setOf(Routes.PROJECTS, Routes.ACTIVITY)
+    val showBottomBar = currentRoute in setOf(Routes.PROJECTS, Routes.ACTIVITY, Routes.SETTINGS)
 
     androidx.compose.material3.Scaffold(
+        // screens own their TopAppBar, which already applies the status bar inset;
+        // zeroing this avoids the double inset that pushed the title bar too low
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
                 OrchardBottomBar(
@@ -92,7 +94,7 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
                         launchSingleTop = true
                         restoreState = true
                     } },
-                    onAccounts = { navController.navigate(Routes.ACCOUNTS) {
+                    onSettings = { navController.navigate(Routes.SETTINGS) {
                         popUpTo(Routes.PROJECTS) { saveState = true }
                         launchSingleTop = true
                         restoreState = true
@@ -120,8 +122,6 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
         ) {
             composable(Routes.PROJECTS) {
                 ProjectsScreen(
-                    onOpenAccounts = { navController.navigate(Routes.ACCOUNTS) },
-                    onOpenProject = { /* project apps are shown inline; app detail is per deployment */ },
                     onCreateProject = { navController.navigate(Routes.CREATE_PROJECT) },
                     onOpenApp = { navController.navigate(Routes.appDetail(it)) },
                     onDeployNew = { navController.navigate(Routes.deployNew(it)) },
@@ -132,8 +132,15 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
                     onOpenApp = { navController.navigate(Routes.appDetail(it)) },
                 )
             }
-            composable(Routes.ACCOUNTS) {
-                AccountsScreen(onDone = { navController.popBackStack() })
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    onAddAccount = { navController.navigate(Routes.ADD_ACCOUNT) },
+                )
+            }
+            composable(Routes.ADD_ACCOUNT) {
+                LoginScreen(
+                    onCancel = { navController.popBackStack() },
+                )
             }
             composable(Routes.CREATE_PROJECT) {
                 CreateProjectScreen(

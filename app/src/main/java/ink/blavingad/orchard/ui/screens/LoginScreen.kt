@@ -103,7 +103,10 @@ class LoginViewModel @Inject constructor(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
+fun LoginScreen(
+    onCancel: (() -> Unit)? = null,
+    viewModel: LoginViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsState()
 
     var baseUrl by rememberSaveable { mutableStateOf("") }
@@ -192,8 +195,8 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
                 }
                 Text("Sign in")
             }
-            TextButton(onClick = { /* help: where to find the token */ }) {
-                Text("Token: Account settings → API tokens")
+            TextButton(onClick = onCancel ?: { /* help: where to find the token */ }) {
+                Text(if (onCancel != null) "Cancel" else "Token: Account settings → API tokens")
             }
         }
     }

@@ -1,26 +1,21 @@
 package ink.blavingad.orchard.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,16 +24,15 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
 
 /**
- * Material 3 Expressive bottom navigation bar: three destinations
- * (Projects, Activity, Accounts) with the expressive pill indicator
- * and springy icon scale on selection.
+ * Material 3 Expressive bottom navigation bar: Projects / Activity / Settings
+ * with springy icon scale on selection.
  */
 @Composable
 fun OrchardBottomBar(
     currentRoute: String?,
     onProjects: () -> Unit,
     onActivity: () -> Unit,
-    onAccounts: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -47,20 +41,23 @@ fun OrchardBottomBar(
         BottomDestination(
             selected = currentRoute == Routes.PROJECTS,
             onClick = onProjects,
-            icon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+            unselectedIcon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+            selectedIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
             label = "Projects",
         )
         BottomDestination(
             selected = currentRoute == Routes.ACTIVITY,
             onClick = onActivity,
-            icon = { Icon(Icons.Outlined.History, contentDescription = null) },
+            unselectedIcon = { Icon(Icons.Outlined.History, contentDescription = null) },
+            selectedIcon = { Icon(Icons.Rounded.History, contentDescription = null) },
             label = "Activity",
         )
         BottomDestination(
-            selected = currentRoute == Routes.ACCOUNTS,
-            onClick = onAccounts,
-            icon = { Icon(Icons.Outlined.Person, contentDescription = null) },
-            label = "Accounts",
+            selected = currentRoute == Routes.SETTINGS,
+            onClick = onSettings,
+            unselectedIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+            selectedIcon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+            label = "Settings",
         )
     }
 }
@@ -69,12 +66,16 @@ fun OrchardBottomBar(
 private fun androidx.compose.foundation.layout.RowScope.BottomDestination(
     selected: Boolean,
     onClick: () -> Unit,
-    icon: @Composable () -> Unit,
+    unselectedIcon: @Composable () -> Unit,
+    selectedIcon: @Composable () -> Unit,
     label: String,
 ) {
-    val iconScale by animateDpAsState(
-        targetValue = if (selected) 34.dp else 24.dp,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.15f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
         label = "iconScale",
     )
     NavigationBarItem(
@@ -83,13 +84,12 @@ private fun androidx.compose.foundation.layout.RowScope.BottomDestination(
         icon = {
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
-                    .size(iconScale)
-                    .scale(1f),
+                    .size(34.dp)
+                    .scale(iconScale),
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) {
-                icon()
+                if (selected) selectedIcon() else unselectedIcon()
             }
-            // note: NavigationBarItem's own indicator handles the expressive pill
         },
         label = { Text(label) },
     )

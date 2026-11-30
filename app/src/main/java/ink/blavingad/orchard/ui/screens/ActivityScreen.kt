@@ -17,14 +17,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -32,14 +31,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ink.blavingad.orchard.data.model.RecentBuild
-import ink.blavingad.orchard.data.model.RecentBuildsResponse
 import ink.blavingad.orchard.data.remote.ApiFactory
+import ink.blavingad.orchard.ui.ExpressiveCard
+import ink.blavingad.orchard.ui.SectionHeader
+import ink.blavingad.orchard.ui.StatusChip
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -108,7 +110,12 @@ fun ActivityScreen(
     val state by viewModel.state.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Activity") })
+        TopAppBar(
+            title = { Text("Activity") },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
 
         when {
             state.loading -> {
@@ -147,25 +154,13 @@ fun ActivityScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (state.active.isNotEmpty()) {
-                            item {
-                                Text(
-                                    "Building now",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
+                            item { SectionHeader("Building now") }
                             items(state.active, key = { "active-${it.id}" }) { build ->
                                 BuildCard(build, onOpenApp)
                             }
                             item { Spacer(Modifier.height(4.dp)) }
                         }
-                        item {
-                            Text(
-                                "Recent builds",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        item { SectionHeader("Recent builds") }
                         if (state.recent.isEmpty()) {
                             item {
                                 Text(
@@ -188,40 +183,35 @@ fun ActivityScreen(
 
 @Composable
 private fun BuildCard(build: RecentBuild, onOpenApp: (String) -> Unit) {
-    Card(
+    ExpressiveCard(
         onClick = { build.deployment?.id?.let(onOpenApp) },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-        ) {
-            StatusDot(status = build.deployment?.buildStatus ?: "")
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                build.deployment?.name ?: "Unknown app",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            StatusChip(status = build.deployment?.buildStatus ?: build.triggerType)
+        }
+        build.commitMessage?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+            )
+        }
+        Row {
+            build.branch?.let {
                 Text(
-                    build.deployment?.name ?: "Unknown app",
-                    style = MaterialTheme.typography.titleSmall,
+                    "$it @ ${build.commitSha?.take(7) ?: "-"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                build.commitMessage?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                    )
-                }
-                build.branch?.let {
-                    Text(
-                        "$it @ ${build.commitSha?.take(7) ?: "-"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
+            Spacer(Modifier.weight(1f))
             Text(
                 build.triggerType ?: "",
                 style = MaterialTheme.typography.labelSmall,
