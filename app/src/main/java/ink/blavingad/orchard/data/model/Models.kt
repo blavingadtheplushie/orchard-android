@@ -131,6 +131,40 @@ data class ImageHistoryEntry(
 )
 
 @Serializable
+data class RecentBuildDeployment(
+    val id: String,
+    val name: String,
+    val displayName: String? = null,
+    val image: String? = null,
+    val buildStatus: String? = null,
+    val ingresses: List<Ingress> = emptyList(),
+    val project: RecentBuildProject? = null,
+) {
+    @Serializable
+    data class RecentBuildProject(val name: String? = null)
+}
+
+@Serializable
+data class RecentBuild(
+    val id: String,
+    val commitSha: String? = null,
+    val commitMessage: String? = null,
+    val branch: String? = null,
+    val triggerType: String? = null,
+    val isActive: Boolean = false,
+    val buildStartedAt: String? = null,
+    val buildCompletedAt: String? = null,
+    val createdAt: String? = null,
+    val deployment: RecentBuildDeployment? = null,
+)
+
+@Serializable
+data class RecentBuildsResponse(
+    val active: List<RecentBuild> = emptyList(),
+    val recent: List<RecentBuild> = emptyList(),
+)
+
+@Serializable
 data class LogEntry(
     val timestamp: String? = null,
     val level: String? = null,

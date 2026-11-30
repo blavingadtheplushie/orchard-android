@@ -1,11 +1,16 @@
 package ink.blavingad.orchard.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 // Generated from Orchard's brand red #BF3747 (the apple logo color).
 private val LightColors = lightColorScheme(
@@ -33,6 +38,10 @@ private val LightColors = lightColorScheme(
     onSurfaceVariant = Color(0xFF524343),
     outline = Color(0xFF857373),
     outlineVariant = Color(0xFFD7C1C1),
+    surfaceContainer = Color(0xFFF8EDED),
+    surfaceContainerLow = Color(0xFFFBF2F2),
+    surfaceContainerHigh = Color(0xFFF2E6E6),
+    surfaceContainerHighest = Color(0xFFECE0E0),
 )
 
 private val DarkColors = darkColorScheme(
@@ -60,15 +69,31 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFD7C1C1),
     outline = Color(0xFF9F8C8C),
     outlineVariant = Color(0xFF524343),
+    surfaceContainer = Color(0xFF2A2222),
+    surfaceContainerLow = Color(0xFF241D1D),
+    surfaceContainerHigh = Color(0xFF302828),
+    surfaceContainerHighest = Color(0xFF3A3232),
+)
+
+// Material 3 Expressive: large, soft corner radii per size class.
+private val ExpressiveShapes = Shapes(
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(36.dp),
 )
 
 @Composable
 fun OrchardTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    colorScheme: ColorScheme? = null,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+    MaterialExpressiveTheme(
+        colorScheme = colorScheme ?: if (darkTheme) DarkColors else LightColors,
+        motionScheme = MotionScheme.expressive(),
+        shapes = ExpressiveShapes,
         content = content,
     )
 }

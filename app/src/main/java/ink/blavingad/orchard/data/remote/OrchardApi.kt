@@ -12,6 +12,7 @@ import ink.blavingad.orchard.data.model.ImageHistoryEntry
 import ink.blavingad.orchard.data.model.LogsContext
 import ink.blavingad.orchard.data.model.Me
 import ink.blavingad.orchard.data.model.Project
+import ink.blavingad.orchard.data.model.RecentBuildsResponse
 import ink.blavingad.orchard.data.model.RollbackRequest
 import ink.blavingad.orchard.data.model.ScaleRequest
 import ink.blavingad.orchard.data.model.SetEnvRequest
@@ -114,6 +115,9 @@ interface OrchardApi {
 
     @GET("deployments/{id}/image-history")
     suspend fun imageHistory(@Path("id") id: String): List<ImageHistoryEntry>
+
+    @GET("deployments/recent-builds")
+    suspend fun recentBuilds(): RecentBuildsResponse
 
     // ---- logs ----
 

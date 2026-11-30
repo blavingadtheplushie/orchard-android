@@ -23,19 +23,21 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -221,41 +223,43 @@ fun AppDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            // header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        state.deployment?.name ?: "…",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusDot(status = state.deployment?.status ?: "")
-                        Spacer(Modifier.width(6.dp))
+            TopAppBar(
+                title = {
+                    Column {
                         Text(
-                            state.deployment?.status ?: "",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            state.deployment?.name ?: "…",
+                            style = MaterialTheme.typography.titleLarge,
                         )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            StatusDot(status = state.deployment?.status ?: "")
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                state.deployment?.status ?: "",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                }
-                IconButton(onClick = { viewModel.load() }) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
-                }
-                IconButton(onClick = { confirmDelete = true }) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Delete app")
-                }
-            }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { viewModel.load() }) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
+                    }
+                    IconButton(onClick = { confirmDelete = true }) {
+                        Icon(Icons.Outlined.Delete, contentDescription = "Delete app")
+                    }
+                },
+            )
 
             when {
                 state.loading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularWavyProgressIndicator()
+                        LoadingIndicator()
                     }
                 }
                 state.error != null -> {
@@ -269,7 +273,7 @@ fun AppDetailScreen(
                 }
                 else -> {
                     val dep = state.deployment ?: return@Column
-                    TabRow(selectedTabIndex = tab) {
+                    PrimaryTabRow(selectedTabIndex = tab) {
                         Tab(selected = tab == 0, onClick = { tab = 0; viewModel.loadLogs() },
                             text = { Text("Overview") })
                         Tab(selected = tab == 1, onClick = { tab = 1 },
@@ -313,7 +317,11 @@ private fun OverviewTab(dep: Deployment, state: AppDetailUiState, viewModel: App
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Card {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
                 Column(Modifier.padding(16.dp)) {
                     Text("URLs", style = MaterialTheme.typography.titleSmall)
                     dep.ingresses.forEach { ingress ->
@@ -328,63 +336,56 @@ private fun OverviewTab(dep: Deployment, state: AppDetailUiState, viewModel: App
             }
         }
         item {
-            Card {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Image", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        dep.image ?: "—",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                    )
+                    Text("Actions", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { viewModel.restart() }, enabled = !state.actionBusy) {
+                            Icon(Icons.Outlined.RestartAlt, contentDescription = null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Restart")
+                        }
+                        OutlinedButton(onClick = { viewModel.rebuild() }, enabled = !state.actionBusy) {
+                            Text("Rebuild")
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
-                    Text("Replicas: ${dep.replicas}", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "Build: ${dep.buildStatus ?: "none"}",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    dep.githubRepo?.let {
-                        Spacer(Modifier.height(8.dp))
-                        Text("GitHub: ${it}@${dep.githubBranch ?: "-"}", style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { viewModel.rollback() }, enabled = !state.actionBusy) {
+                            Text("Rollback")
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.stop() },
+                            enabled = !state.actionBusy && (dep.replicas ?: 0) > 0,
+                        ) {
+                            Text("Stop")
+                        }
                     }
                 }
             }
         }
         item {
-            Card {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Actions", style = MaterialTheme.typography.titleSmall)
+                    Text("Image", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        dep.image ?: "-",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { viewModel.restart() },
-                            enabled = !state.actionBusy,
-                        ) {
-                            Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Restart")
-                        }
-                        OutlinedButton(
-                            onClick = { viewModel.scale(0) },
-                            enabled = !state.actionBusy,
-                        ) {
-                            Text("Stop")
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { viewModel.rebuild() },
-                            enabled = !state.actionBusy,
-                        ) {
-                            Text("Rebuild")
-                        }
-                        OutlinedButton(
-                            onClick = { viewModel.rollback() },
-                            enabled = !state.actionBusy,
-                        ) {
-                            Text("Rollback")
-                        }
-                    }
+                    Text("Replicas: ${dep.replicas ?: 0}", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -393,46 +394,35 @@ private fun OverviewTab(dep: Deployment, state: AppDetailUiState, viewModel: App
 
 @Composable
 private fun LogsTab(logs: List<LogEntry>, viewModel: AppDetailViewModel) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(logs.size) {
-        if (logs.isNotEmpty()) listState.animateScrollToItem(0)
-    }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "${logs.size} lines",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { viewModel.loadLogs() }) { Text("Reload") }
-        }
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF101410)),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
-        ) {
-            items(logs.size) { index ->
-                val entry = logs[logs.size - 1 - index] // newest first
-                Text(
-                    entry.message ?: entry.raw ?: "",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = when (entry.level?.lowercase()) {
-                        "error", "fatal" -> Color(0xFFFFB4AB)
-                        "warn", "warning" -> Color(0xFFFFD48A)
-                        else -> Color(0xFFB5CCB5)
-                    },
-                    modifier = Modifier.padding(vertical = 1.dp),
-                )
+    if (logs.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                TextButton(onClick = { viewModel.loadLogs() }) { Text("Load logs") }
             }
+        }
+        return
+    }
+    val listState = rememberLazyListState()
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+    ) {
+        items(logs.size) { index ->
+            val entry = logs[logs.size - 1 - index] // newest first
+            Text(
+                entry.message ?: entry.raw ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = when (entry.level?.lowercase()) {
+                    "error", "fatal" -> Color(0xFFFFB4AB)
+                    "warn", "warning" -> Color(0xFFFFD48A)
+                    else -> Color(0xFFB5CCB5)
+                },
+                modifier = Modifier.padding(vertical = 1.dp),
+            )
         }
     }
 }
@@ -450,7 +440,11 @@ private fun BuildsTab(builds: List<BuildRun>) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(builds, key = { it.id }) { run ->
-            Card {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
                 Column(Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StatusDot(status = run.status)
@@ -496,7 +490,11 @@ private fun SettingsTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Card {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
                 Column(Modifier.padding(16.dp)) {
                     Text("Environment variables", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
@@ -525,7 +523,11 @@ private fun SettingsTab(
             }
         }
         item {
-            Card {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                ),
+            ) {
                 Column(Modifier.padding(16.dp)) {
                     Text("Danger zone", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))

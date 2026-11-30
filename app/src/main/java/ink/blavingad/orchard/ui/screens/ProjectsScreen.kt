@@ -1,16 +1,11 @@
 package ink.blavingad.orchard.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,13 +25,16 @@ import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -59,6 +56,7 @@ import javax.inject.Inject
 
 data class ProjectsUiState(
     val loading: Boolean = true,
+    val refreshing: Boolean = false,
     val projects: List<Project> = emptyList(),
     val error: String? = null,
 )
@@ -77,14 +75,28 @@ class ProjectsViewModel @Inject constructor(
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
-                val api = apiFactory.api()
-                val projects = api.projects()
+                val projects = apiFactory.api().projects()
                 _state.value = ProjectsUiState(loading = false, projects = projects)
             } catch (e: Exception) {
                 _state.value = ProjectsUiState(
                     loading = false,
                     error = e.message ?: "Could not load projects",
                 )
+            }
+        }
+    }
+
+    fun pullRefresh() {
+        if (_state.value.loading || _state.value.refreshing) return
+        _state.value = _state.value.copy(refreshing = true)
+        viewModelScope.launch {
+            try {
+                val projects = apiFactory.api().projects()
+                _state.value = _state.value.copy(
+                    loading = false, refreshing = false, projects = projects,
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(refreshing = false)
             }
         }
     }
@@ -103,31 +115,23 @@ fun ProjectsScreen(
     val state by viewModel.state.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
-        // header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Text(
-                "Projects",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onOpenAccounts) {
-                Icon(Icons.Outlined.Dns, contentDescription = "Accounts")
-            }
-            IconButton(onClick = onCreateProject) {
-                Icon(Icons.Outlined.Add, contentDescription = "New project")
-            }
-        }
+        TopAppBar(
+            title = { Text("Projects") },
+            actions = {
+                IconButton(onClick = onOpenAccounts) {
+                    Icon(Icons.Outlined.Dns, contentDescription = "Accounts")
+                }
+                IconButton(onClick = onCreateProject) {
+                    Icon(Icons.Outlined.Add, contentDescription = "New project")
+                }
+            },
+        )
 
         when {
             state.loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularWavyProgressIndicator()
+                        LoadingIndicator()
                         Spacer(Modifier.height(16.dp))
                         Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -170,18 +174,22 @@ fun ProjectsScreen(
                 }
             }
             else -> {
-                LazyColumn(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        start = 16.dp, end = 16.dp, bottom = 24.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                PullToRefreshBox(
+                    isRefreshing = state.refreshing,
+                    onRefresh = { viewModel.pullRefresh() },
+                    state = rememberPullToRefreshState(),
                 ) {
-                    items(state.projects, key = { it.id }) { project ->
-                        ProjectCard(
-                            project = project,
-                            onOpenApp = onOpenApp,
-                            onDeployNew = onDeployNew,
-                        )
+                    LazyColumn(
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(state.projects, key = { it.id }) { project ->
+                            ProjectCard(
+                                project = project,
+                                onOpenApp = onOpenApp,
+                                onDeployNew = onDeployNew,
+                            )
+                        }
                     }
                 }
             }
@@ -196,7 +204,7 @@ private fun ProjectCard(
     onDeployNew: (String) -> Unit,
 ) {
     Card(
-        onClick = { /* expanded inline */ },
+        onClick = { /* project apps are listed inline */ },
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
@@ -244,6 +252,7 @@ private fun ProjectCard(
                     )
                 }
             }
+            Spacer(Modifier.height(4.dp))
             if (project.deployments.isEmpty()) {
                 TextButton(onClick = { onDeployNew(project.id) }) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))

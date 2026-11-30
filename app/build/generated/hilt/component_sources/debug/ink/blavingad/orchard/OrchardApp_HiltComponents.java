@@ -47,6 +47,7 @@ import dagger.hilt.migration.DisableInstallInCheck;
 import ink.blavingad.orchard.di.AppModule;
 import ink.blavingad.orchard.ui.RootViewModel_HiltModules;
 import ink.blavingad.orchard.ui.screens.AccountsViewModel_HiltModules;
+import ink.blavingad.orchard.ui.screens.ActivityViewModel_HiltModules;
 import ink.blavingad.orchard.ui.screens.AppDetailViewModel_HiltModules;
 import ink.blavingad.orchard.ui.screens.CreateProjectViewModel_HiltModules;
 import ink.blavingad.orchard.ui.screens.DeployNewViewModel_HiltModules;
@@ -161,6 +162,7 @@ public final class OrchardApp_HiltComponents {
   @Subcomponent(
       modules = {
           AccountsViewModel_HiltModules.KeyModule.class,
+          ActivityViewModel_HiltModules.KeyModule.class,
           AppDetailViewModel_HiltModules.KeyModule.class,
           CreateProjectViewModel_HiltModules.KeyModule.class,
           DeployNewViewModel_HiltModules.KeyModule.class,
@@ -207,6 +209,7 @@ public final class OrchardApp_HiltComponents {
   @Subcomponent(
       modules = {
           AccountsViewModel_HiltModules.BindsModule.class,
+          ActivityViewModel_HiltModules.BindsModule.class,
           AppDetailViewModel_HiltModules.BindsModule.class,
           CreateProjectViewModel_HiltModules.BindsModule.class,
           DeployNewViewModel_HiltModules.BindsModule.class,

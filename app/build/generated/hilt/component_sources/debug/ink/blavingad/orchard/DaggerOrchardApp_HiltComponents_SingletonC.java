@@ -38,6 +38,10 @@ import ink.blavingad.orchard.ui.screens.AccountsViewModel;
 import ink.blavingad.orchard.ui.screens.AccountsViewModel_HiltModules;
 import ink.blavingad.orchard.ui.screens.AccountsViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
 import ink.blavingad.orchard.ui.screens.AccountsViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
+import ink.blavingad.orchard.ui.screens.ActivityViewModel;
+import ink.blavingad.orchard.ui.screens.ActivityViewModel_HiltModules;
+import ink.blavingad.orchard.ui.screens.ActivityViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
+import ink.blavingad.orchard.ui.screens.ActivityViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
 import ink.blavingad.orchard.ui.screens.AppDetailViewModel;
 import ink.blavingad.orchard.ui.screens.AppDetailViewModel_HiltModules;
 import ink.blavingad.orchard.ui.screens.AppDetailViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
@@ -386,8 +390,9 @@ public final class DaggerOrchardApp_HiltComponents_SingletonC {
     }
 
     Map keySetMapOfClassOfObjectAndBooleanBuilder() {
-      MapBuilder mapBuilder = MapBuilder.<String, Boolean>newMapBuilder(7);
+      MapBuilder mapBuilder = MapBuilder.<String, Boolean>newMapBuilder(8);
       mapBuilder.put(AccountsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, AccountsViewModel_HiltModules.KeyModule.provide());
+      mapBuilder.put(ActivityViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, ActivityViewModel_HiltModules.KeyModule.provide());
       mapBuilder.put(AppDetailViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, AppDetailViewModel_HiltModules.KeyModule.provide());
       mapBuilder.put(CreateProjectViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, CreateProjectViewModel_HiltModules.KeyModule.provide());
       mapBuilder.put(DeployNewViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, DeployNewViewModel_HiltModules.KeyModule.provide());
@@ -438,6 +443,8 @@ public final class DaggerOrchardApp_HiltComponents_SingletonC {
 
     Provider<AccountsViewModel> accountsViewModelProvider;
 
+    Provider<ActivityViewModel> activityViewModelProvider;
+
     Provider<AppDetailViewModel> appDetailViewModelProvider;
 
     Provider<CreateProjectViewModel> createProjectViewModelProvider;
@@ -460,8 +467,9 @@ public final class DaggerOrchardApp_HiltComponents_SingletonC {
     }
 
     Map hiltViewModelMapMapOfClassOfObjectAndProviderOfViewModelBuilder() {
-      MapBuilder mapBuilder = MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(7);
+      MapBuilder mapBuilder = MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(8);
       mapBuilder.put(AccountsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (accountsViewModelProvider)));
+      mapBuilder.put(ActivityViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (activityViewModelProvider)));
       mapBuilder.put(AppDetailViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (appDetailViewModelProvider)));
       mapBuilder.put(CreateProjectViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (createProjectViewModelProvider)));
       mapBuilder.put(DeployNewViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (deployNewViewModelProvider)));
@@ -475,12 +483,13 @@ public final class DaggerOrchardApp_HiltComponents_SingletonC {
     private void initialize(final SavedStateHandle savedStateHandleParam,
         final ViewModelLifecycle viewModelLifecycleParam) {
       this.accountsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 0);
-      this.appDetailViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
-      this.createProjectViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
-      this.deployNewViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
-      this.loginViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
-      this.projectsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 5);
-      this.rootViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 6);
+      this.activityViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
+      this.appDetailViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
+      this.createProjectViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
+      this.deployNewViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
+      this.loginViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 5);
+      this.projectsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 6);
+      this.rootViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 7);
     }
 
     @Override
@@ -517,22 +526,25 @@ public final class DaggerOrchardApp_HiltComponents_SingletonC {
           case 0: // ink.blavingad.orchard.ui.screens.AccountsViewModel
           return (T) new AccountsViewModel(singletonCImpl.accountRepositoryProvider.get());
 
-          case 1: // ink.blavingad.orchard.ui.screens.AppDetailViewModel
+          case 1: // ink.blavingad.orchard.ui.screens.ActivityViewModel
+          return (T) new ActivityViewModel(singletonCImpl.apiFactoryProvider.get());
+
+          case 2: // ink.blavingad.orchard.ui.screens.AppDetailViewModel
           return (T) new AppDetailViewModel(viewModelCImpl.savedStateHandle, singletonCImpl.apiFactoryProvider.get());
 
-          case 2: // ink.blavingad.orchard.ui.screens.CreateProjectViewModel
+          case 3: // ink.blavingad.orchard.ui.screens.CreateProjectViewModel
           return (T) new CreateProjectViewModel(singletonCImpl.apiFactoryProvider.get());
 
-          case 3: // ink.blavingad.orchard.ui.screens.DeployNewViewModel
+          case 4: // ink.blavingad.orchard.ui.screens.DeployNewViewModel
           return (T) new DeployNewViewModel(viewModelCImpl.savedStateHandle, singletonCImpl.apiFactoryProvider.get());
 
-          case 4: // ink.blavingad.orchard.ui.screens.LoginViewModel
+          case 5: // ink.blavingad.orchard.ui.screens.LoginViewModel
           return (T) new LoginViewModel(singletonCImpl.apiFactoryProvider.get(), singletonCImpl.accountRepositoryProvider.get());
 
-          case 5: // ink.blavingad.orchard.ui.screens.ProjectsViewModel
+          case 6: // ink.blavingad.orchard.ui.screens.ProjectsViewModel
           return (T) new ProjectsViewModel(singletonCImpl.apiFactoryProvider.get());
 
-          case 6: // ink.blavingad.orchard.ui.RootViewModel
+          case 7: // ink.blavingad.orchard.ui.RootViewModel
           return (T) new RootViewModel(singletonCImpl.accountRepositoryProvider.get());
 
           default: throw new AssertionError(id);
@@ -647,7 +659,7 @@ public final class DaggerOrchardApp_HiltComponents_SingletonC {
     }
 
     @Override
-    public void injectOrchardApp(OrchardApp orchardApp) {
+    public void injectOrchardApp(OrchardApp arg0) {
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
