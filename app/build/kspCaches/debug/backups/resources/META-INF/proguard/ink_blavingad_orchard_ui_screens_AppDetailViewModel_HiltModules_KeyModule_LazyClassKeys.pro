@@ -1,0 +1,1 @@
+-keep,allowobfuscation,allowshrinking class ink.blavingad.orchard.ui.screens.AppDetailViewModel

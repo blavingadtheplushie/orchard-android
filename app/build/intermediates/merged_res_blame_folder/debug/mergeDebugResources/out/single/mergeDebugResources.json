@@ -1,0 +1,14 @@
+[
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/drawable_logo.xml.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/drawable/logo.xml"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    }
+]

@@ -1,0 +1,7 @@
+ink.blavingad.orchard.app-updated_navigation_xml-0 /workspace/orchard-android/app/build/generated/updated_navigation_xml/debug
+ink.blavingad.orchard.app-packageDebugResources-1 /workspace/orchard-android/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+ink.blavingad.orchard.app-packageDebugResources-2 /workspace/orchard-android/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+ink.blavingad.orchard.app-debug-3 /workspace/orchard-android/app/build/intermediates/merged_res/debug/mergeDebugResources
+ink.blavingad.orchard.app-debug-4 /workspace/orchard-android/app/src/debug/res
+ink.blavingad.orchard.app-main-5 /workspace/orchard-android/app/src/main/res
+gradleHome-0 /root/.gradle
