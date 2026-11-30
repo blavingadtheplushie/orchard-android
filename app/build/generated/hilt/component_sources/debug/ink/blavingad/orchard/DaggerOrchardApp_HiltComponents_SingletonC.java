@@ -647,7 +647,7 @@ public final class DaggerOrchardApp_HiltComponents_SingletonC {
     }
 
     @Override
-    public void injectOrchardApp(OrchardApp arg0) {
+    public void injectOrchardApp(OrchardApp orchardApp) {
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {

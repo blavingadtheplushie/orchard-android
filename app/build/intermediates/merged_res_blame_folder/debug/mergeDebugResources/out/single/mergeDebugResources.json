@@ -1,14 +1,106 @@
 [
     {
-        "merged": "ink.blavingad.orchard.app-debug-56:/drawable_logo.xml.flat",
-        "source": "ink.blavingad.orchard.app-main-58:/drawable/logo.xml"
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xxhdpi_ic_launcher_foreground.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xxhdpi/ic_launcher_foreground.png"
     },
     {
         "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-anydpi-v26_ic_launcher.xml.flat",
         "source": "ink.blavingad.orchard.app-main-58:/mipmap-anydpi-v26/ic_launcher.xml"
     },
     {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xxhdpi_ic_launcher_monochrome.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xxhdpi/ic_launcher_monochrome.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-mdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xhdpi_ic_launcher_monochrome.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xhdpi/ic_launcher_monochrome.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/drawable_logo.xml.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/drawable/logo.xml"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-hdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xxxhdpi_ic_launcher_foreground.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xxxhdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xxxhdpi_ic_launcher_monochrome.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xxxhdpi/ic_launcher_monochrome.png"
+    },
+    {
         "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
         "source": "ink.blavingad.orchard.app-main-58:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-mdpi_ic_launcher_foreground.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-mdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-hdpi_ic_launcher_foreground.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-hdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xhdpi_ic_launcher_foreground.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xhdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "/root/.gradle/daemon/9.6.0/ink.blavingad.orchard.app-debug-56:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "/root/.gradle/daemon/9.6.0/ink.blavingad.orchard.app-main-58:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-hdpi_ic_launcher_monochrome.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-hdpi/ic_launcher_monochrome.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/root/.gradle/daemon/9.6.0/ink.blavingad.orchard.app-debug-56:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "/root/.gradle/daemon/9.6.0/ink.blavingad.orchard.app-main-58:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-mdpi_ic_launcher_monochrome.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-mdpi/ic_launcher_monochrome.png"
+    },
+    {
+        "merged": "/root/.gradle/daemon/9.6.0/ink.blavingad.orchard.app-debug-56:/drawable_logo.xml.flat",
+        "source": "/root/.gradle/daemon/9.6.0/ink.blavingad.orchard.app-main-58:/drawable/logo.xml"
+    },
+    {
+        "merged": "ink.blavingad.orchard.app-debug-56:/mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "ink.blavingad.orchard.app-main-58:/mipmap-xhdpi/ic_launcher_round.png"
     }
 ]

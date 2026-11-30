@@ -1,85 +1,74 @@
 package ink.blavingad.orchard.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 
+// Generated from Orchard's brand red #BF3747 (the apple logo color).
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF006D3E),
+    primary = Color(0xFFAF2B3D),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF9BF6B5),
-    onPrimaryContainer = Color(0xFF00210E),
-    secondary = Color(0xFF4F6355),
+    primaryContainer = Color(0xFFFFDADA),
+    onPrimaryContainer = Color(0xFF40000B),
+    secondary = Color(0xFF765657),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD2E8D6),
-    onSecondaryContainer = Color(0xFF0D1F13),
-    tertiary = Color(0xFF3B6470),
+    secondaryContainer = Color(0xFFFFDADA),
+    onSecondaryContainer = Color(0xFF2C1516),
+    tertiary = Color(0xFF76592F),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFBFE9F9),
-    onTertiaryContainer = Color(0xFF001F27),
+    tertiaryContainer = Color(0xFFFFDDB0),
+    onTertiaryContainer = Color(0xFF291800),
     error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFF6FBF3),
-    onBackground = Color(0xFF171D18),
-    surface = Color(0xFFF6FBF3),
-    onSurface = Color(0xFF171D18),
-    surfaceVariant = Color(0xFFDDE5DC),
-    onSurfaceVariant = Color(0xFF414942),
-    outline = Color(0xFF717971),
+    background = Color(0xFFFFFBFF),
+    onBackground = Color(0xFF201A1A),
+    surface = Color(0xFFFFFBFF),
+    onSurface = Color(0xFF201A1A),
+    surfaceVariant = Color(0xFFF4DDDD),
+    onSurfaceVariant = Color(0xFF524343),
+    outline = Color(0xFF857373),
+    outlineVariant = Color(0xFFD7C1C1),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF80DAA0),
-    onPrimary = Color(0xFF00391D),
-    primaryContainer = Color(0xFF00522C),
-    onPrimaryContainer = Color(0xFF9BF6B5),
-    secondary = Color(0xFFB6CCBA),
-    onSecondary = Color(0xFF223528),
-    secondaryContainer = Color(0xFF384B3E),
-    onSecondaryContainer = Color(0xFFD2E8D6),
-    tertiary = Color(0xFFA3CDDD),
-    onTertiary = Color(0xFF043541),
-    tertiaryContainer = Color(0xFF224C59),
-    onTertiaryContainer = Color(0xFFBFE9F9),
+    primary = Color(0xFFFFB3B5),
+    onPrimary = Color(0xFF680017),
+    primaryContainer = Color(0xFF8E0F28),
+    onPrimaryContainer = Color(0xFFFFDADA),
+    secondary = Color(0xFFE6BDBD),
+    onSecondary = Color(0xFF44292A),
+    secondaryContainer = Color(0xFF5D3F40),
+    onSecondaryContainer = Color(0xFFFFDADA),
+    tertiary = Color(0xFFE6C18D),
+    onTertiary = Color(0xFF422C05),
+    tertiaryContainer = Color(0xFF5B421A),
+    onTertiaryContainer = Color(0xFFFFDDB0),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF0F1511),
-    onBackground = Color(0xFFDFE4DC),
-    surface = Color(0xFF0F1511),
-    onSurface = Color(0xFFDFE4DC),
-    surfaceVariant = Color(0xFF414942),
-    onSurfaceVariant = Color(0xFFC1C9C0),
-    outline = Color(0xFF8B938B),
+    onErrorContainer = Color(0xFFFFB4AB),
+    background = Color(0xFF201A1A),
+    onBackground = Color(0xFFECE0DF),
+    surface = Color(0xFF201A1A),
+    onSurface = Color(0xFFECE0DF),
+    surfaceVariant = Color(0xFF524343),
+    onSurfaceVariant = Color(0xFFD7C1C1),
+    outline = Color(0xFF9F8C8C),
+    outlineVariant = Color(0xFF524343),
 )
 
 @Composable
 fun OrchardTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColors
-        else -> LightColors
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColors else LightColors,
         content = content,
     )
 }

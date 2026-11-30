@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,8 @@ import ink.blavingad.orchard.data.remote.ApiFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
 import javax.inject.Inject
 
 data class LoginUiState(
@@ -80,6 +83,16 @@ class LoginViewModel @Inject constructor(
                 val me = apiFactory.validate(baseUrl, token)
                 accountRepository.addAccount(baseUrl, token, me)
                 _state.value = LoginUiState(success = true)
+            } catch (e: HttpException) {
+                val msg = when (e.code()) {
+                    401 -> "Invalid token — create one in Account settings → API tokens (scope: deploy)"
+                    403 -> "This token doesn't have enough permissions — use a deploy-scope token"
+                    404 -> "No Orchard instance found at this URL — check it (e.g. https://orchard.example.com)"
+                    else -> "Sign in failed (${e.code()})"
+                }
+                _state.value = LoginUiState(error = msg)
+            } catch (e: IOException) {
+                _state.value = LoginUiState(error = "Could not reach the instance — check the URL and your connection")
             } catch (e: Exception) {
                 _state.value = LoginUiState(
                     error = e.message?.let { "Could not sign in: $it" } ?: "Could not sign in"
@@ -106,7 +119,13 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
         label = "bob"
     )
 
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -116,7 +135,7 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
                 painter = painterResource(R.drawable.logo),
                 contentDescription = "Orchard",
                 modifier = Modifier
-                    .size(120.dp)
+                    .size(96.dp)
                     .graphicsLayer { translationY = bob },
             )
             Text("Orchard", style = MaterialTheme.typography.displaySmall)
