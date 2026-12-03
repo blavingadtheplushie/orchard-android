@@ -56,6 +56,13 @@ data class RootState(val hasAccount: Boolean?, val accountKey: String?, val pref
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
+// Shared push/pop specs: the incoming screen slides in from the edge, the outgoing one
+// slides only partway and fades — depth, not a full carousel.
+private fun pushEnter() = slideInHorizontally(tween(350, easing = EmphasizedDecelerate)) { it } + fadeIn(tween(350, easing = EmphasizedDecelerate))
+private fun pushExit() = slideOutHorizontally(tween(350, easing = EmphasizedAccelerate)) { -it / 4 } + fadeOut(tween(350, easing = EmphasizedAccelerate))
+private fun popEnter() = slideInHorizontally(tween(350, easing = EmphasizedDecelerate)) { -it / 4 } + fadeIn(tween(350, easing = EmphasizedDecelerate))
+private fun popExit() = slideOutHorizontally(tween(350, easing = EmphasizedAccelerate)) { it } + fadeOut(tween(350, easing = EmphasizedAccelerate))
+
 @HiltViewModel
 class RootViewModel @Inject constructor(
     accountRepository: AccountRepository,
@@ -137,10 +144,15 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
             navController = navController,
             startDestination = Routes.HOME,
             modifier = Modifier.padding(padding),
-            enterTransition = { slideInHorizontally(tween(350, easing = EmphasizedDecelerate)) { it / 5 } + fadeIn(tween(350, easing = EmphasizedDecelerate)) },
-            exitTransition = { slideOutHorizontally(tween(300, easing = EmphasizedAccelerate)) { -it / 8 } + fadeOut(tween(300, easing = EmphasizedAccelerate)) },
-            popEnterTransition = { slideInHorizontally(tween(350, easing = EmphasizedDecelerate)) { -it / 8 } + fadeIn(tween(350, easing = EmphasizedDecelerate)) },
-            popExitTransition = { slideOutHorizontally(tween(300, easing = EmphasizedAccelerate)) { it / 5 } + fadeOut(tween(300, easing = EmphasizedAccelerate)) },
+            // Same specs for predictive back: while the finger drags, the previous screen
+            // is already visible underneath and both follow the gesture; on release these
+            // tweens take over seamlessly.
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() },
+            predictivePopEnterTransition = { popEnter() },
+            predictivePopExitTransition = { popExit() },
         ) {
             composable(Routes.HOME, enterTransition = { fadeIn(tween(220)) }, exitTransition = { fadeOut(tween(180)) }) {
                 HomeScreen(
