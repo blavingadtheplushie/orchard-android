@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -130,7 +131,12 @@ fun LoginScreen(onCancel: (() -> Unit)? = null, viewModel: LoginViewModel = hilt
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxSize()) {}
-                Image(painterResource(R.drawable.logo), null, Modifier.size(64.dp))
+                Image(
+                    painterResource(R.drawable.logo),
+                    null,
+                    Modifier.size(64.dp),
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
+                )
             }
             Spacer(Modifier.height(24.dp))
             Text(
