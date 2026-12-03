@@ -1,7 +1,8 @@
 package ink.blavingad.orchard.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.EaseInOutCubic
+import androidx.compose.animation.core.EaseEmphasizedAccelerate
+import androidx.compose.animation.core.EaseEmphasizedDecelerate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -133,10 +134,10 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
             navController = navController,
             startDestination = Routes.HOME,
             modifier = Modifier.padding(padding),
-            enterTransition = { slideInHorizontally(tween(350, easing = EmphasizedDecelerateEasing)) { it / 5 } + fadeIn(tween(350, easing = EmphasizedDecelerateEasing)) },
-            exitTransition = { slideOutHorizontally(tween(300, easing = EmphasizedAccelerateEasing)) { -it / 8 } + fadeOut(tween(300, easing = EmphasizedAccelerateEasing)) },
-            popEnterTransition = { slideInHorizontally(tween(350, easing = EmphasizedDecelerateEasing)) { -it / 8 } + fadeIn(tween(350, easing = EmphasizedDecelerateEasing)) },
-            popExitTransition = { slideOutHorizontally(tween(300, easing = EmphasizedAccelerateEasing)) { it / 5 } + fadeOut(tween(300, easing = EmphasizedAccelerateEasing)) },
+            enterTransition = { slideInHorizontally(tween(350, easing = EaseEmphasizedDecelerate)) { it / 5 } + fadeIn(tween(350, easing = EaseEmphasizedDecelerate)) },
+            exitTransition = { slideOutHorizontally(tween(300, easing = EaseEmphasizedAccelerate)) { -it / 8 } + fadeOut(tween(300, easing = EaseEmphasizedAccelerate)) },
+            popEnterTransition = { slideInHorizontally(tween(350, easing = EaseEmphasizedDecelerate)) { -it / 8 } + fadeIn(tween(350, easing = EaseEmphasizedDecelerate)) },
+            popExitTransition = { slideOutHorizontally(tween(300, easing = EaseEmphasizedAccelerate)) { it / 5 } + fadeOut(tween(300, easing = EaseEmphasizedAccelerate)) },
         ) {
             composable(Routes.HOME, enterTransition = { fadeIn(tween(220)) }, exitTransition = { fadeOut(tween(180)) }) {
                 HomeScreen(
