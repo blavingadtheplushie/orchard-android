@@ -1,8 +1,7 @@
 package ink.blavingad.orchard.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.EaseEmphasizedAccelerate
-import androidx.compose.animation.core.EaseEmphasizedDecelerate
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -52,6 +51,10 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 data class RootState(val hasAccount: Boolean?, val accountKey: String?, val prefs: AppPrefs)
+
+// Material 3 emphasized easing curves.
+private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
 @HiltViewModel
 class RootViewModel @Inject constructor(
@@ -134,10 +137,10 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
             navController = navController,
             startDestination = Routes.HOME,
             modifier = Modifier.padding(padding),
-            enterTransition = { slideInHorizontally(tween(350, easing = EaseEmphasizedDecelerate)) { it / 5 } + fadeIn(tween(350, easing = EaseEmphasizedDecelerate)) },
-            exitTransition = { slideOutHorizontally(tween(300, easing = EaseEmphasizedAccelerate)) { -it / 8 } + fadeOut(tween(300, easing = EaseEmphasizedAccelerate)) },
-            popEnterTransition = { slideInHorizontally(tween(350, easing = EaseEmphasizedDecelerate)) { -it / 8 } + fadeIn(tween(350, easing = EaseEmphasizedDecelerate)) },
-            popExitTransition = { slideOutHorizontally(tween(300, easing = EaseEmphasizedAccelerate)) { it / 5 } + fadeOut(tween(300, easing = EaseEmphasizedAccelerate)) },
+            enterTransition = { slideInHorizontally(tween(350, easing = EmphasizedDecelerate)) { it / 5 } + fadeIn(tween(350, easing = EmphasizedDecelerate)) },
+            exitTransition = { slideOutHorizontally(tween(300, easing = EmphasizedAccelerate)) { -it / 8 } + fadeOut(tween(300, easing = EmphasizedAccelerate)) },
+            popEnterTransition = { slideInHorizontally(tween(350, easing = EmphasizedDecelerate)) { -it / 8 } + fadeIn(tween(350, easing = EmphasizedDecelerate)) },
+            popExitTransition = { slideOutHorizontally(tween(300, easing = EmphasizedAccelerate)) { it / 5 } + fadeOut(tween(300, easing = EmphasizedAccelerate)) },
         ) {
             composable(Routes.HOME, enterTransition = { fadeIn(tween(220)) }, exitTransition = { fadeOut(tween(180)) }) {
                 HomeScreen(
