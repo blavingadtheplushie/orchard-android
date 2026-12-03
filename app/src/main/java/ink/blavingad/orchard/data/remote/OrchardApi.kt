@@ -2,22 +2,36 @@ package ink.blavingad.orchard.data.remote
 
 import ink.blavingad.orchard.data.model.AutoDeploy
 import ink.blavingad.orchard.data.model.AutoDeployRequest
+import ink.blavingad.orchard.data.model.BackupRequest
+import ink.blavingad.orchard.data.model.BuildLogResponse
 import ink.blavingad.orchard.data.model.BuildRun
+import ink.blavingad.orchard.data.model.BuildRunLogs
+import ink.blavingad.orchard.data.model.CreateDatabaseRequest
 import ink.blavingad.orchard.data.model.CreateDeploymentRequest
 import ink.blavingad.orchard.data.model.CreateFromGithubRequest
 import ink.blavingad.orchard.data.model.CreateProjectRequest
+import ink.blavingad.orchard.data.model.Database
+import ink.blavingad.orchard.data.model.DatabaseBackup
+import ink.blavingad.orchard.data.model.DatabaseConnection
 import ink.blavingad.orchard.data.model.Deployment
-import ink.blavingad.orchard.data.model.EnvResponse
-import ink.blavingad.orchard.data.model.ImageHistoryEntry
-import ink.blavingad.orchard.data.model.LogsContext
+import ink.blavingad.orchard.data.model.DeploymentStats
+import ink.blavingad.orchard.data.model.EmptyBody
+import ink.blavingad.orchard.data.model.GithubBranch
+import ink.blavingad.orchard.data.model.GithubReposResponse
+import ink.blavingad.orchard.data.model.GithubStatus
 import ink.blavingad.orchard.data.model.Me
+import ink.blavingad.orchard.data.model.MetricsResponse
+import ink.blavingad.orchard.data.model.Overview
 import ink.blavingad.orchard.data.model.Project
 import ink.blavingad.orchard.data.model.RecentBuildsResponse
-import ink.blavingad.orchard.data.model.RollbackRequest
+import ink.blavingad.orchard.data.model.RenameRequest
 import ink.blavingad.orchard.data.model.ScaleRequest
 import ink.blavingad.orchard.data.model.SetEnvRequest
+import ink.blavingad.orchard.data.model.StructuredLogs
 import ink.blavingad.orchard.data.model.UpdateImageRequest
+import ink.blavingad.orchard.data.model.UpdateProjectRequest
 import ink.blavingad.orchard.data.model.UpdateResourcesRequest
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -28,15 +42,20 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/**
+ * Orchard's REST API (`/apiv1`). Every route and body here was checked
+ * against the server's controllers; mutation responses are read as raw
+ * JSON because the app re-fetches the resource afterwards anyway.
+ */
 interface OrchardApi {
 
     @GET("auth/me")
     suspend fun me(): Me
 
-    // ---- projects ----
+    @GET("overview")
+    suspend fun overview(): Overview
 
-    @GET("projects")
-    suspend fun projects(): List<Project>
+    // ---- projects ----
 
     @GET("projects/{id}")
     suspend fun project(@Path("id") id: String): Project
@@ -44,19 +63,16 @@ interface OrchardApi {
     @POST("projects")
     suspend fun createProject(@Body body: CreateProjectRequest): Project
 
+    @PATCH("projects/{id}")
+    suspend fun updateProject(@Path("id") id: String, @Body body: UpdateProjectRequest): Response<ResponseBody>
+
     @DELETE("projects/{id}")
-    suspend fun deleteProject(@Path("id") id: String): Response<Unit>
+    suspend fun deleteProject(@Path("id") id: String): Response<ResponseBody>
 
     // ---- deployments ----
 
-    @GET("deployments")
-    suspend fun deployments(@Query("orgId") orgId: String? = null): List<Deployment>
-
     @GET("deployments/{id}")
     suspend fun deployment(@Path("id") id: String): Deployment
-
-    @GET("projects/{id}/deployments")
-    suspend fun projectDeployments(@Path("id") projectId: String): List<Deployment>
 
     @POST("projects/{id}/deployments")
     suspend fun createDeployment(@Path("id") projectId: String, @Body body: CreateDeploymentRequest): Deployment
@@ -65,70 +81,127 @@ interface OrchardApi {
     suspend fun createDeploymentFromGithub(@Path("id") projectId: String, @Body body: CreateFromGithubRequest): Deployment
 
     @DELETE("deployments/{id}")
-    suspend fun deleteDeployment(@Path("id") id: String): Response<Unit>
+    suspend fun deleteDeployment(@Path("id") id: String): Response<ResponseBody>
 
     @POST("deployments/{id}/restart")
-    suspend fun restart(@Path("id") id: String): Response<Unit>
+    suspend fun restart(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
 
     @POST("deployments/{id}/rebuild")
-    suspend fun rebuild(@Path("id") id: String): Response<Unit>
+    suspend fun rebuild(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
+
+    @POST("deployments/{id}/cancel")
+    suspend fun cancelBuild(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
+
+    @POST("deployments/{id}/stop")
+    suspend fun stop(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
+
+    @POST("deployments/{id}/start")
+    suspend fun start(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
 
     @POST("deployments/{id}/rollback")
-    suspend fun rollback(@Path("id") id: String, @Body body: RollbackRequest = RollbackRequest()): Response<Unit>
+    suspend fun rollback(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
 
     @POST("deployments/{id}/rollback/{imageHistoryId}")
-    suspend fun rollbackTo(@Path("id") id: String, @Path("imageHistoryId") imageHistoryId: String): Response<Unit>
+    suspend fun rollbackTo(
+        @Path("id") id: String,
+        @Path("imageHistoryId") imageHistoryId: String,
+        @Body body: EmptyBody = EmptyBody(),
+    ): Response<ResponseBody>
 
     @POST("deployments/{id}/scale")
-    suspend fun scale(@Path("id") id: String, @Body body: ScaleRequest): Response<Unit>
+    suspend fun scale(@Path("id") id: String, @Body body: ScaleRequest): Response<ResponseBody>
+
+    @PATCH("deployments/{id}/name")
+    suspend fun rename(@Path("id") id: String, @Body body: RenameRequest): Response<ResponseBody>
 
     @PATCH("deployments/{id}/image")
-    suspend fun updateImage(@Path("id") id: String, @Body body: UpdateImageRequest): Deployment
-
-    // ---- env, resources, auto-deploy ----
-
-    @GET("deployments/{id}/env")
-    suspend fun env(@Path("id") id: String): EnvResponse
+    suspend fun updateImage(@Path("id") id: String, @Body body: UpdateImageRequest): Response<ResponseBody>
 
     @PUT("deployments/{id}/env")
-    suspend fun setEnv(@Path("id") id: String, @Body body: SetEnvRequest): Response<Unit>
+    suspend fun setEnv(@Path("id") id: String, @Body body: SetEnvRequest): Response<ResponseBody>
 
     @PATCH("deployments/{id}/resources")
-    suspend fun setResources(@Path("id") id: String, @Body body: UpdateResourcesRequest): Response<Unit>
+    suspend fun setResources(@Path("id") id: String, @Body body: UpdateResourcesRequest): Response<ResponseBody>
 
     @GET("deployments/{id}/auto-deploy")
     suspend fun autoDeploy(@Path("id") id: String): AutoDeploy
 
     @POST("deployments/{id}/auto-deploy/enable")
-    suspend fun enableAutoDeploy(@Path("id") id: String, @Body body: AutoDeployRequest): Response<Unit>
+    suspend fun enableAutoDeploy(@Path("id") id: String, @Body body: AutoDeployRequest): Response<ResponseBody>
 
     @POST("deployments/{id}/auto-deploy/disable")
-    suspend fun disableAutoDeploy(@Path("id") id: String): Response<Unit>
+    suspend fun disableAutoDeploy(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
 
-    // ---- builds & history ----
+    // ---- builds ----
 
     @GET("deployments/{id}/build-runs")
-    suspend fun buildRuns(@Path("id") id: String): List<BuildRun>
+    suspend fun buildRuns(@Path("id") id: String, @Query("limit") limit: Int = 30): List<BuildRun>
 
     @GET("deployments/{id}/build-runs/{runId}/logs")
-    suspend fun buildRunLogs(@Path("id") id: String, @Path("runId") runId: String): Map<String, String>
+    suspend fun buildRunLogs(@Path("id") id: String, @Path("runId") runId: String): BuildRunLogs
 
-    @GET("deployments/{id}/image-history")
-    suspend fun imageHistory(@Path("id") id: String): List<ImageHistoryEntry>
+    @GET("deployments/{id}/logs")
+    suspend fun currentBuildLogs(@Path("id") id: String): BuildLogResponse
 
     @GET("deployments/recent-builds")
     suspend fun recentBuilds(): RecentBuildsResponse
 
-    // ---- logs ----
+    // ---- observability ----
 
-    @GET("deployments/{id}/logs")
-    suspend fun logs(@Path("id") id: String): Map<String, String>
+    @GET("observe/deployments/{id}/overview")
+    suspend fun stats(@Path("id") id: String): DeploymentStats
 
-    @GET("observe/deployments/{id}/logs/context")
-    suspend fun logsContext(
+    @GET("deployments/{id}/metrics")
+    suspend fun metrics(
         @Path("id") id: String,
-        @Query("at") at: String? = null,
-        @Query("before") before: Int? = null,
-        @Query("after") after: Int? = null,
-    ): LogsContext
+        @Query("start") start: Long,
+        @Query("end") end: Long,
+        @Query("step") step: Long,
+    ): MetricsResponse
+
+    @GET("observe/deployments/{id}/logs/structured")
+    suspend fun structuredLogs(
+        @Path("id") id: String,
+        @Query("tailLines") tailLines: Int = 300,
+    ): StructuredLogs
+
+    // ---- databases ----
+
+    @GET("databases/{id}")
+    suspend fun database(@Path("id") id: String, @Query("fast") fast: String? = null): Database
+
+    @POST("projects/{id}/databases")
+    suspend fun createDatabase(@Path("id") projectId: String, @Body body: CreateDatabaseRequest): Database
+
+    @GET("databases/{id}/connection")
+    suspend fun databaseConnection(@Path("id") id: String): DatabaseConnection
+
+    @GET("databases/{id}/backups")
+    suspend fun databaseBackups(@Path("id") id: String): List<DatabaseBackup>
+
+    @POST("databases/{id}/backups")
+    suspend fun createBackup(@Path("id") id: String, @Body body: BackupRequest = BackupRequest()): Response<ResponseBody>
+
+    @POST("databases/{id}/stop")
+    suspend fun stopDatabase(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
+
+    @POST("databases/{id}/start")
+    suspend fun startDatabase(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
+
+    @POST("databases/{id}/restart")
+    suspend fun restartDatabase(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
+
+    @DELETE("databases/{id}")
+    suspend fun deleteDatabase(@Path("id") id: String): Response<ResponseBody>
+
+    // ---- github ----
+
+    @GET("github/status")
+    suspend fun githubStatus(): GithubStatus
+
+    @GET("github/repositories")
+    suspend fun githubRepos(): GithubReposResponse
+
+    @GET("github/repositories/{owner}/{repo}/branches")
+    suspend fun githubBranches(@Path("owner") owner: String, @Path("repo") repo: String): List<GithubBranch>
 }

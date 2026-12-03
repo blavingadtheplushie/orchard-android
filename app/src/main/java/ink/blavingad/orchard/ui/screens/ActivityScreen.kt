@@ -1,168 +1,126 @@
 package ink.blavingad.orchard.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ink.blavingad.orchard.data.model.ActiveBuild
 import ink.blavingad.orchard.data.model.RecentBuild
 import ink.blavingad.orchard.data.remote.ApiFactory
+import ink.blavingad.orchard.data.remote.friendly
 import ink.blavingad.orchard.ui.BuildProgress
 import ink.blavingad.orchard.ui.EmptyState
+import ink.blavingad.orchard.ui.EntityGlyph
 import ink.blavingad.orchard.ui.ErrorState
 import ink.blavingad.orchard.ui.LoadingState
 import ink.blavingad.orchard.ui.OrchardCard
+import ink.blavingad.orchard.ui.OrchardViewModel
 import ink.blavingad.orchard.ui.SectionHeader
-import ink.blavingad.orchard.ui.StatusChip
+import ink.blavingad.orchard.ui.StatusDot
+import ink.blavingad.orchard.ui.Tag
+import ink.blavingad.orchard.ui.durationBetween
+import ink.blavingad.orchard.ui.parseInstant
 import ink.blavingad.orchard.ui.relativeTime
+import ink.blavingad.orchard.ui.shortSha
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
-data class ActivityUiState(
+data class ActivityUi(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
-    val active: List<RecentBuild> = active_placeholder(),
-    val recent: List<RecentBuild> = emptyList(),
     val error: String? = null,
+    val active: List<ActiveBuild> = emptyList(),
+    val recent: List<RecentBuild> = emptyList(),
 )
 
-private fun active_placeholder() = emptyList<RecentBuild>()
-
 @HiltViewModel
-class ActivityViewModel @Inject constructor(
-    private val apiFactory: ApiFactory,
-) : ViewModel() {
+class ActivityViewModel @Inject constructor(private val apiFactory: ApiFactory) : OrchardViewModel() {
+    private val _state = MutableStateFlow(ActivityUi())
+    val state: StateFlow<ActivityUi> = _state
 
-    private val _state = MutableStateFlow(ActivityUiState())
-    val state: StateFlow<ActivityUiState> = _state
+    init { load() }
 
-    init { refresh() }
-
-    fun refresh() {
-        _state.value = _state.value.copy(loading = true, error = null)
+    fun load(refresh: Boolean = false, quiet: Boolean = false) {
+        if (refresh) _state.value = _state.value.copy(refreshing = true)
         viewModelScope.launch {
             try {
-                val builds = apiFactory.api().recentBuilds()
-                _state.value = ActivityUiState(
+                val r = apiFactory.api().recentBuilds()
+                _state.value = ActivityUi(
                     loading = false,
-                    active = builds.active,
-                    recent = builds.recent,
+                    active = r.active,
+                    recent = r.recent.sortedByDescending { it.buildCompletedAt ?: it.createdAt },
                 )
             } catch (e: Exception) {
-                _state.value = ActivityUiState(
-                    loading = false,
-                    error = e.message ?: "Could not load builds",
-                )
-            }
-        }
-    }
-
-    fun pullRefresh() {
-        if (_state.value.loading || _state.value.refreshing) return
-        _state.value = _state.value.copy(refreshing = true)
-        viewModelScope.launch {
-            try {
-                val builds = apiFactory.api().recentBuilds()
-                _state.value = _state.value.copy(
-                    loading = false, refreshing = false,
-                    active = builds.active, recent = builds.recent,
-                )
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(refreshing = false)
+                if (!quiet || _state.value.recent.isEmpty()) {
+                    _state.value = _state.value.copy(loading = false, refreshing = false, error = e.friendly())
+                } else {
+                    _state.value = _state.value.copy(refreshing = false)
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ActivityScreen(
-    onOpenApp: (String) -> Unit,
-    viewModel: ActivityViewModel = hiltViewModel(),
-) {
-    val state by viewModel.state.collectAsState()
+fun ActivityScreen(onOpenApp: (String) -> Unit, viewModel: ActivityViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text("Activity") },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        )
+    LaunchedEffect(state.active.isNotEmpty()) {
+        while (true) {
+            delay(if (state.active.isNotEmpty()) 5_000 else 20_000)
+            viewModel.load(quiet = true)
+        }
+    }
 
-        when {
-            state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingState() }
-            state.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                ErrorState(state.error.orEmpty(), onRetry = { viewModel.refresh() })
-            }
-            state.active.isEmpty() && state.recent.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                EmptyState(
-                    icon = Icons.Outlined.History,
-                    title = "No builds yet",
-                    subtitle = "Deploy an app or push to a connected repo",
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { LargeFlexibleTopAppBar(title = { Text("Activity") }, subtitle = { Text("Builds and releases across your apps") }) },
+    ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = { viewModel.load(refresh = true) },
+            modifier = Modifier.padding(padding).fillMaxSize(),
+        ) {
+            when {
+                state.loading -> LoadingState(label = "Loading activity")
+                state.error != null && state.recent.isEmpty() && state.active.isEmpty() ->
+                    ErrorState(state.error.orEmpty(), onRetry = { viewModel.load() })
+                state.recent.isEmpty() && state.active.isEmpty() -> EmptyState(
+                    Icons.Outlined.History,
+                    "Nothing yet",
+                    "Builds and deploys show up here as they happen.",
                 )
-            }
-            else -> {
-                PullToRefreshBox(
-                    isRefreshing = state.refreshing,
-                    onRefresh = { viewModel.pullRefresh() },
-                    state = rememberPullToRefreshState(),
+                else -> LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (state.active.isNotEmpty()) {
-                            item { SectionHeader("Building now") }
-                            items(state.active, key = { "active-${it.id}" }) { build ->
-                                BuildCard(build, onOpenApp, active = true)
-                            }
-                            item { Spacer(Modifier.height(4.dp)) }
-                        }
-                        item { SectionHeader("Recent builds") }
-                        if (state.recent.isEmpty()) {
-                            item {
-                                Text(
-                                    "No recent builds",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        } else {
-                            items(state.recent, key = { it.id }) { build ->
-                                BuildCard(build, onOpenApp, active = false)
-                            }
+                    if (state.active.isNotEmpty()) {
+                        item(key = "active-h") { SectionHeader("Building now · ${state.active.size}") }
+                        items(state.active, key = { "a" + it.id }) { b -> ActiveRow(b) { onOpenApp(b.id) } }
+                    }
+                    val groups = state.recent.groupBy { dayLabel(it.buildCompletedAt ?: it.createdAt) }
+                    groups.forEach { (day, builds) ->
+                        item(key = "h-$day") { SectionHeader(day) }
+                        items(builds, key = { "r" + it.id }) { b ->
+                            RecentRow(b) { b.deployment?.id?.let(onOpenApp) }
                         }
                     }
                 }
@@ -171,44 +129,84 @@ fun ActivityScreen(
     }
 }
 
+private fun dayLabel(iso: String?): String {
+    val instant = parseInstant(iso) ?: return "Earlier"
+    val day = instant.atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = LocalDate.now()
+    return when {
+        day == today -> "Today"
+        day == today.minusDays(1) -> "Yesterday"
+        day.isAfter(today.minusDays(7)) -> day.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }
+        else -> "${day.dayOfMonth} ${day.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)}"
+    }
+}
+
 @Composable
-private fun BuildCard(build: RecentBuild, onOpenApp: (String) -> Unit, active: Boolean) {
-    OrchardCard(
-        onClick = { build.deployment?.id?.let(onOpenApp) },
-    ) {
+private fun ActiveRow(b: ActiveBuild, onClick: () -> Unit) {
+    OrchardCard(onClick = onClick, containerColor = MaterialTheme.colorScheme.secondaryContainer) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                build.deployment?.name ?: "Unknown app",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            StatusChip(status = build.deployment?.buildStatus ?: build.triggerType)
-        }
-        if (active) BuildProgress()
-        build.commitMessage?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-            )
-        }
-        Row {
-            build.branch?.let {
+            EntityGlyph(b.label, size = 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(b.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "$it @ ${build.commitSha?.take(7) ?: "-"}",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    listOfNotNull(b.project?.name, b.buildStep ?: b.buildStatus, b.buildStartedAt?.let { "started ${relativeTime(it)}" })
+                        .joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.weight(1f))
-            Text(
-                listOfNotNull(build.triggerType, relativeTime(build.buildCompletedAt ?: build.createdAt))
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        }
+        BuildProgress(Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun RecentRow(b: RecentBuild, onClick: () -> Unit) {
+    val dep = b.deployment
+    OrchardCard(onClick = onClick, contentPadding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatusDot(if (b.buildCompletedAt != null || b.isActive) "running" else "stopped")
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        dep?.label ?: "Deleted app",
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (b.isActive) {
+                        Spacer(Modifier.width(8.dp))
+                        Tag("Live")
+                    }
+                }
+                Text(
+                    b.commitMessage?.lineSequence()?.firstOrNull()
+                        ?: dep?.image?.substringAfterLast('/')
+                        ?: "Deploy",
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(
+                        dep?.project?.name,
+                        shortSha(b.commitSha),
+                        b.branch,
+                        b.triggerType?.replace('_', ' ')?.lowercase(),
+                        durationBetween(b.buildStartedAt, b.buildCompletedAt),
+                        relativeTime(b.buildCompletedAt ?: b.createdAt),
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

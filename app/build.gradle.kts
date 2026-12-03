@@ -16,8 +16,8 @@ android {
         applicationId = "ink.blavingad.orchard"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.2.0"
+        versionCode = 7
+        versionName = "0.3.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -71,4 +71,14 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.datastore.preferences)
     debugImplementation(libs.compose.ui.tooling)
+}
+
+kotlin {
+    compilerOptions {
+        optIn.addAll(
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+            "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+            "androidx.compose.foundation.layout.ExperimentalLayoutApi",
+        )
+    }
 }
