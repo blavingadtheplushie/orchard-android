@@ -2,6 +2,7 @@ package ink.blavingad.orchard.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -62,6 +63,15 @@ private fun pushEnter() = slideInHorizontally(tween(350, easing = EmphasizedDece
 private fun pushExit() = slideOutHorizontally(tween(350, easing = EmphasizedAccelerate)) { -it / 4 } + fadeOut(tween(350, easing = EmphasizedAccelerate))
 private fun popEnter() = slideInHorizontally(tween(350, easing = EmphasizedDecelerate)) { -it / 4 } + fadeIn(tween(350, easing = EmphasizedDecelerate))
 private fun popExit() = slideOutHorizontally(tween(350, easing = EmphasizedAccelerate)) { it } + fadeOut(tween(350, easing = EmphasizedAccelerate))
+
+// Predictive back: NavHost maps the finger position to the transition progress through
+// the easing curve of these specs (SeekableTransitionState.seekTo), then continues the
+// same tween from that fraction on release. Emphasized curves front-load ~90% of the
+// travel into the first few millimetres, so the screen looked "stuck" near the end and
+// the release only animated the last few percent — the weird jump. Linear easing keeps
+// the preview glued to the finger 1:1 and the release continues at the same velocity.
+private fun predictivePopEnter() = slideInHorizontally(tween(350, easing = LinearEasing)) { -it / 4 } + fadeIn(tween(350, easing = LinearEasing))
+private fun predictivePopExit() = slideOutHorizontally(tween(350, easing = LinearEasing)) { it } + fadeOut(tween(350, easing = LinearEasing))
 
 @HiltViewModel
 class RootViewModel @Inject constructor(
@@ -151,8 +161,8 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
             exitTransition = { pushExit() },
             popEnterTransition = { popEnter() },
             popExitTransition = { popExit() },
-            predictivePopEnterTransition = { popEnter() },
-            predictivePopExitTransition = { popExit() },
+            predictivePopEnterTransition = { predictivePopEnter() },
+            predictivePopExitTransition = { predictivePopExit() },
         ) {
             composable(Routes.HOME, enterTransition = { fadeIn(tween(220)) }, exitTransition = { fadeOut(tween(180)) }) {
                 HomeScreen(
