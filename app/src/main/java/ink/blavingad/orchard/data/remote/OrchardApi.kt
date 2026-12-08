@@ -10,6 +10,8 @@ import ink.blavingad.orchard.data.model.CreateDatabaseRequest
 import ink.blavingad.orchard.data.model.CreateDeploymentRequest
 import ink.blavingad.orchard.data.model.CreateFromGithubRequest
 import ink.blavingad.orchard.data.model.CreateProjectRequest
+import ink.blavingad.orchard.data.model.DeployTemplateRequest
+import ink.blavingad.orchard.data.model.TemplateDetail
 import ink.blavingad.orchard.data.model.Database
 import ink.blavingad.orchard.data.model.DatabaseBackup
 import ink.blavingad.orchard.data.model.DatabaseConnection
@@ -28,6 +30,8 @@ import ink.blavingad.orchard.data.model.RenameRequest
 import ink.blavingad.orchard.data.model.ScaleRequest
 import ink.blavingad.orchard.data.model.SetEnvRequest
 import ink.blavingad.orchard.data.model.StructuredLogs
+import ink.blavingad.orchard.data.model.TemplateInstance
+import ink.blavingad.orchard.data.model.TemplateSummary
 import ink.blavingad.orchard.data.model.UpdateImageRequest
 import ink.blavingad.orchard.data.model.UpdateProjectRequest
 import ink.blavingad.orchard.data.model.UpdateResourcesRequest
@@ -193,6 +197,29 @@ interface OrchardApi {
 
     @DELETE("databases/{id}")
     suspend fun deleteDatabase(@Path("id") id: String): Response<ResponseBody>
+
+    // ---- templates ----
+
+    @GET("templates")
+    suspend fun templates(): List<TemplateSummary>
+
+    @GET("templates/{id}")
+    suspend fun template(@Path("id") id: String): TemplateDetail
+
+    @POST("projects/{id}/template-instances")
+    suspend fun deployTemplate(@Path("id") projectId: String, @Body body: DeployTemplateRequest): TemplateInstance
+
+    @GET("projects/{id}/template-instances")
+    suspend fun templateInstances(@Path("id") projectId: String): List<TemplateInstance>
+
+    @GET("template-instances/{id}")
+    suspend fun templateInstance(@Path("id") id: String): TemplateInstance
+
+    @PATCH("template-instances/{id}/name")
+    suspend fun renameTemplateInstance(@Path("id") id: String, @Body body: RenameRequest): TemplateInstance
+
+    @DELETE("template-instances/{id}")
+    suspend fun deleteTemplateInstance(@Path("id") id: String): Response<ResponseBody>
 
     // ---- github ----
 

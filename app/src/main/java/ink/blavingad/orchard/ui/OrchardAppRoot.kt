@@ -45,6 +45,9 @@ import ink.blavingad.orchard.ui.screens.HomeScreen
 import ink.blavingad.orchard.ui.screens.LoginScreen
 import ink.blavingad.orchard.ui.screens.ProjectScreen
 import ink.blavingad.orchard.ui.screens.SettingsScreen
+import ink.blavingad.orchard.ui.screens.TemplateDeployScreen
+import ink.blavingad.orchard.ui.screens.TemplateInstanceScreen
+import ink.blavingad.orchard.ui.screens.TemplatesScreen
 import ink.blavingad.orchard.ui.theme.OrchardTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -120,6 +123,9 @@ object Routes {
     const val APP_DETAIL = "app/{deploymentId}"
     const val DATABASE = "database/{databaseId}"
     const val BUILD_LOG = "build-log/{deploymentId}/{runId}"
+    const val TEMPLATES = "templates/{projectId}"
+    const val TEMPLATE_DEPLOY = "template-deploy/{projectId}/{templateId}"
+    const val TEMPLATE_INSTANCE = "template-instance/{instanceId}"
 
     fun project(id: String) = "project/$id"
     fun appDetail(id: String) = "app/$id"
@@ -127,6 +133,9 @@ object Routes {
     fun createDatabase(projectId: String) = "create-database/$projectId"
     fun database(id: String) = "database/$id"
     fun buildLog(deploymentId: String, runId: String) = "build-log/$deploymentId/$runId"
+    fun templates(projectId: String) = "templates/$projectId"
+    fun templateDeploy(projectId: String, templateId: String) = "template-deploy/$projectId/$templateId"
+    fun templateInstance(id: String) = "template-instance/$id"
 
     val topLevel = setOf(HOME, ACTIVITY, SETTINGS)
 }
@@ -199,6 +208,37 @@ fun OrchardNavHost(navController: NavHostController = rememberNavController()) {
                     onOpenDatabase = { navController.navigate(Routes.database(it)) },
                     onDeployNew = { navController.navigate(Routes.deployNew(it)) },
                     onCreateDatabase = { navController.navigate(Routes.createDatabase(it)) },
+                    onOpenTemplates = { navController.navigate(Routes.templates(it)) },
+                )
+            }
+            composable(Routes.TEMPLATES, arguments = listOf(navArgument("projectId") { type = NavType.StringType })) { entry ->
+                val projectId = entry.arguments?.getString("projectId").orEmpty()
+                TemplatesScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenTemplate = { tpl -> navController.navigate(Routes.templateDeploy(projectId, tpl)) },
+                )
+            }
+            composable(
+                Routes.TEMPLATE_DEPLOY,
+                arguments = listOf(
+                    navArgument("projectId") { type = NavType.StringType },
+                    navArgument("templateId") { type = NavType.StringType },
+                ),
+            ) {
+                TemplateDeployScreen(
+                    onDeployed = { id ->
+                        navController.navigate(Routes.templateInstance(id)) {
+                            popUpTo(Routes.TEMPLATES) { inclusive = true }
+                        }
+                    },
+                    onCancel = { navController.popBackStack() },
+                )
+            }
+            composable(Routes.TEMPLATE_INSTANCE, arguments = listOf(navArgument("instanceId") { type = NavType.StringType })) {
+                TemplateInstanceScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenApp = { navController.navigate(Routes.appDetail(it)) },
+                    onOpenDatabase = { navController.navigate(Routes.database(it)) },
                 )
             }
             composable(Routes.DEPLOY_NEW, arguments = listOf(navArgument("projectId") { type = NavType.StringType })) {

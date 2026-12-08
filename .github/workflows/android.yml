@@ -45,8 +45,8 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.3
-          name: Orchard Android v0.3.3
+          tag_name: v0.4.0
+          name: Orchard Android v0.4.0
           files: app/build/outputs/apk/release/app-release.apk
           generate_release_notes: true
         env:

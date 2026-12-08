@@ -116,6 +116,7 @@ fun ProjectScreen(
     onOpenDatabase: (String) -> Unit,
     onDeployNew: (String) -> Unit,
     onCreateDatabase: (String) -> Unit,
+    onOpenTemplates: (String) -> Unit,
     viewModel: ProjectViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -175,6 +176,11 @@ fun ProjectScreen(
                         onClick = { fabOpen = false; onDeployNew(project.id) },
                         icon = { Icon(Icons.Outlined.RocketLaunch, null) },
                         text = { Text("Deploy an app") },
+                    )
+                    FloatingActionButtonMenuItem(
+                        onClick = { fabOpen = false; onOpenTemplates(project.id) },
+                        icon = { Icon(Icons.Outlined.Extension, null) },
+                        text = { Text("Deploy a template") },
                     )
                     FloatingActionButtonMenuItem(
                         onClick = { fabOpen = false; onCreateDatabase(project.id) },

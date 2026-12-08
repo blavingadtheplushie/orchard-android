@@ -3,6 +3,8 @@ package ink.blavingad.orchard.data.model
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -512,6 +514,130 @@ data class GithubReposResponse(
 data class GithubBranch(
     val name: String,
     val default: Boolean = false,
+)
+
+// ---------------------------------------------------------------- templates
+
+@Serializable
+data class TemplateSummary(
+    val id: String,
+    val name: String,
+    val displayName: String,
+    val description: String? = null,
+    val icon: String? = null,
+    val version: String? = null,
+    val category: String? = null,
+    val tags: List<String> = emptyList(),
+    val isBuiltIn: Boolean = false,
+)
+
+@Serializable
+data class TemplateParameter(
+    val name: String,
+    val displayName: String,
+    val description: String? = null,
+    val type: String = "string",
+    val default: JsonElement? = null,
+    val required: Boolean = false,
+    val placeholder: String? = null,
+    val validation: TemplateValidation? = null,
+    val options: List<TemplateOption> = emptyList(),
+) {
+    @Serializable
+    data class TemplateValidation(
+        val pattern: String? = null,
+        val message: String? = null,
+        val min: Double? = null,
+        val max: Double? = null,
+    )
+
+    @Serializable
+    data class TemplateOption(val label: String? = null, val value: String)
+}
+
+@Serializable
+data class TemplateResource(
+    val name: String,
+    val type: String,
+    val cpuMilli: Long? = null,
+    val memoryBytes: Long? = null,
+)
+
+@Serializable
+data class TemplateDetail(
+    val id: String,
+    val name: String,
+    val displayName: String,
+    val description: String? = null,
+    val icon: String? = null,
+    val version: String? = null,
+    val category: String? = null,
+    val tags: List<String> = emptyList(),
+    val parameters: List<TemplateParameter> = emptyList(),
+    val resources: List<TemplateResource> = emptyList(),
+)
+
+@Serializable
+data class TemplateInstanceRef(
+    val id: String,
+    val name: String,
+    val displayName: String? = null,
+    val icon: String? = null,
+    val category: String? = null,
+)
+
+@Serializable
+data class TemplateInstanceApp(
+    val id: String,
+    val name: String,
+    val displayName: String? = null,
+    val status: String = "pending",
+    val buildStatus: String? = null,
+    val icon: String? = null,
+    val image: String? = null,
+) {
+    val label: String get() = displayName?.takeIf { it.isNotBlank() } ?: name
+}
+
+@Serializable
+data class TemplateInstanceDb(
+    val id: String,
+    val name: String,
+    val status: String = "pending",
+    val dbName: String? = null,
+)
+
+@Serializable
+data class TemplateInstanceIngress(
+    val id: String,
+    val name: String? = null,
+    val host: String,
+    val path: String? = null,
+    val tlsEnabled: Boolean = false,
+    val url: String? = null,
+)
+
+@Serializable
+data class TemplateInstance(
+    val id: String,
+    val name: String,
+    val status: String = "deploying",
+    val projectId: String? = null,
+    val createdAt: String? = null,
+    val template: TemplateInstanceRef? = null,
+    val parameters: JsonObject? = null,
+    val parameterDefs: List<TemplateParameter> = emptyList(),
+    val deployments: List<TemplateInstanceApp> = emptyList(),
+    val databases: List<TemplateInstanceDb> = emptyList(),
+    val ingresses: List<TemplateInstanceIngress> = emptyList(),
+)
+
+@Serializable
+data class DeployTemplateRequest(
+    val templateId: String,
+    val parameters: JsonObject,
+    val cpuRequestMilli: Long? = null,
+    val memoryRequestBytes: Long? = null,
 )
 
 // ---------------------------------------------------------------- requests
