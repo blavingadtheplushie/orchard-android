@@ -22,6 +22,9 @@ import ink.blavingad.orchard.data.model.GithubBranch
 import ink.blavingad.orchard.data.model.GithubReposResponse
 import ink.blavingad.orchard.data.model.GithubStatus
 import ink.blavingad.orchard.data.model.Me
+import ink.blavingad.orchard.data.model.PodFileContent
+import ink.blavingad.orchard.data.model.PodFileListing
+import ink.blavingad.orchard.data.model.PodFileWrite
 import ink.blavingad.orchard.data.model.MetricsResponse
 import ink.blavingad.orchard.data.model.Overview
 import ink.blavingad.orchard.data.model.Project
@@ -35,6 +38,7 @@ import ink.blavingad.orchard.data.model.TemplateSummary
 import ink.blavingad.orchard.data.model.UpdateImageRequest
 import ink.blavingad.orchard.data.model.UpdateProjectRequest
 import ink.blavingad.orchard.data.model.UpdateResourcesRequest
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -45,6 +49,7 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 /**
  * Orchard's REST API (`/apiv1`). Every route and body here was checked
@@ -220,6 +225,77 @@ interface OrchardApi {
 
     @DELETE("template-instances/{id}")
     suspend fun deleteTemplateInstance(@Path("id") id: String): Response<ResponseBody>
+
+    // ---- pod files (requires the exec token scope) ----
+
+    @GET("pods/{pod}/files")
+    suspend fun listFiles(
+        @Path("pod") pod: String,
+        @Query("namespace") namespace: String,
+        @Query("path") path: String,
+        @Query("container") container: String? = null,
+    ): PodFileListing
+
+    @GET("pods/{pod}/files/content")
+    suspend fun readFile(
+        @Path("pod") pod: String,
+        @Query("namespace") namespace: String,
+        @Query("path") path: String,
+        @Query("container") container: String? = null,
+    ): PodFileContent
+
+    @PUT("pods/{pod}/files/content")
+    suspend fun writeFile(
+        @Path("pod") pod: String,
+        @Query("namespace") namespace: String,
+        @Query("path") path: String,
+        @Query("container") container: String? = null,
+        @Body body: PodFileWrite,
+    ): Response<ResponseBody>
+
+    @PUT("pods/{pod}/files/upload")
+    suspend fun uploadFile(
+        @Path("pod") pod: String,
+        @Query("namespace") namespace: String,
+        @Query("path") path: String,
+        @Query("overwrite") overwrite: Boolean,
+        @Query("container") container: String? = null,
+        @Body body: RequestBody,
+    ): Response<ResponseBody>
+
+    @Streaming
+    @GET("pods/{pod}/files/download")
+    suspend fun downloadFile(
+        @Path("pod") pod: String,
+        @Query("namespace") namespace: String,
+        @Query("path") path: String,
+        @Query("container") container: String? = null,
+    ): Response<ResponseBody>
+
+    @POST("pods/{pod}/files/mkdir")
+    suspend fun makeFolder(
+        @Path("pod") pod: String,
+        @Query("namespace") namespace: String,
+        @Query("path") path: String,
+        @Query("container") container: String? = null,
+    ): Response<ResponseBody>
+
+    @POST("pods/{pod}/files/move")
+    suspend fun moveFile(
+        @Path("pod") pod: String,
+        @Query("namespace") namespace: String,
+        @Query("path") path: String,
+        @Query("to") to: String,
+        @Query("container") container: String? = null,
+    ): Response<ResponseBody>
+
+    @DELETE("pods/{pod}/files")
+    suspend fun deleteFile(
+        @Path("pod") pod: String,
+        @Query("namespace") namespace: String,
+        @Query("path") path: String,
+        @Query("container") container: String? = null,
+    ): Response<ResponseBody>
 
     // ---- github ----
 

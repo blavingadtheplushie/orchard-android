@@ -76,13 +76,14 @@ import ink.blavingad.orchard.ui.statusKind
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val TABS = listOf("Overview", "Logs", "Builds", "Releases", "Metrics", "Settings")
+private val TABS = listOf("Overview", "Logs", "Builds", "Files", "Releases", "Metrics", "Settings")
 const val TAB_OVERVIEW = 0
 const val TAB_LOGS = 1
 const val TAB_BUILDS = 2
-const val TAB_RELEASES = 3
-const val TAB_METRICS = 4
-const val TAB_SETTINGS = 5
+const val TAB_FILES = 3
+const val TAB_RELEASES = 4
+const val TAB_METRICS = 5
+const val TAB_SETTINGS = 6
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -195,6 +196,7 @@ fun AppDetailScreen(
                             TAB_OVERVIEW -> OverviewTab(viewModel, onGoTo = { scope.launch { pager.animateScrollToPage(it) } }, onOpen = { runCatching { uri.openUri(it) } })
                             TAB_LOGS -> LogsTab(viewModel, active = pager.currentPage == TAB_LOGS)
                             TAB_BUILDS -> BuildsTab(viewModel, active = pager.currentPage == TAB_BUILDS, onOpenBuild = { onOpenBuild(dep.id, it) })
+                            TAB_FILES -> FilesTab()
                             TAB_RELEASES -> ReleasesTab(viewModel)
                             TAB_METRICS -> MetricsTab(viewModel, active = pager.currentPage == TAB_METRICS)
                             TAB_SETTINGS -> SettingsTab(viewModel, onDelete = { confirm = "delete" })
