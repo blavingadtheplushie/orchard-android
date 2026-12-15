@@ -26,6 +26,9 @@ jobs:
       - name: Decode keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/release.keystore
 
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
       - name: Build release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -45,8 +48,8 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.5.3
-          name: Orchard Android v0.5.3
+          tag_name: v0.6.0
+          name: Orchard Android v0.6.0
           files: app/build/outputs/apk/release/app-release.apk
           generate_release_notes: true
         env:

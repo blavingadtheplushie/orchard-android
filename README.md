@@ -11,7 +11,7 @@ Unofficial Android client for [Hack Club Orchard](https://orchard.hackclub.com) 
   - *Overview*: live build progress, problems (crashing pods, warnings, apply/build errors), CPU / memory / requests / error-rate tiles, domains, pods with restarts, source and live release, resources.
   - *Logs*: live streaming console (SSE) with search highlighting, level filters, pause, wrap, copy, multi-pod labels.
   - *Builds*: current build log streaming live, build history, full-screen build log viewer.
-  - *Files*: browse pod folders, switch pods, preview and edit text files, upload/download, create folders, rename and delete.
+  - *Files*: browse pod folders, switch pods, upload/download, create folders, rename and delete. Full-screen Material 3 Expressive text editor with line numbers, active-line highlight, undo/redo, search, word wrap and unsaved-change protection.
   - *Releases*: image history with one-tap rollback to any release.
   - *Metrics*: CPU, memory and network charts over 1h / 6h / 24h / 7d, compared with the requested resources.
   - *Settings*: rename, scale replicas, CPU / memory requests, environment variable editor (secrets, paste a `.env`), deploy-on-push and branch, image update, delete.

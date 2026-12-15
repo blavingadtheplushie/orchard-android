@@ -16,8 +16,8 @@ android {
         applicationId = "ink.blavingad.orchard"
         minSdk = 26
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.5.3"
+        versionCode = 16
+        versionName = "0.6.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.datastore.preferences)
+    testImplementation("junit:junit:4.13.2")
     debugImplementation(libs.compose.ui.tooling)
 }
 

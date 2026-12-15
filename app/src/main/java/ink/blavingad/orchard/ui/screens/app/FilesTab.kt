@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowUpward
@@ -42,7 +40,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,7 +48,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,7 +60,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -203,8 +198,8 @@ fun FilesTab(viewModel: FilesViewModel = hiltViewModel()) {
     }
 
     state.preview?.let { file ->
-        FilePreviewDialog(
-            name = file.path.substringAfterLast('/'),
+        FileEditorScreen(
+            path = file.path,
             content = file.content.orEmpty(),
             binary = file.binary,
             truncated = file.truncated,
@@ -312,60 +307,6 @@ private fun FileNameDialog(title: String, confirm: String, initial: String = "",
         },
         confirmButton = { TextButton(onClick = { onConfirm(name.trim()) }, enabled = valid) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
-}
-
-@Composable
-private fun FilePreviewDialog(
-    name: String,
-    content: String,
-    binary: Boolean,
-    truncated: Boolean,
-    writable: Boolean,
-    saving: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-) {
-    var edited by rememberSaveable(name, content) { mutableStateOf(content) }
-    var editing by rememberSaveable(name) { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column {
-                if (binary) {
-                    Text("This is a binary file. Download it instead of editing it here.")
-                } else {
-                    if (truncated) Text("Only the first part of this large file is shown; editing is disabled.", color = MaterialTheme.colorScheme.tertiary)
-                    Spacer(Modifier.height(8.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth().height(360.dp),
-                    ) {
-                        if (editing) {
-                            BasicTextField(
-                                value = edited,
-                                onValueChange = { edited = it },
-                                textStyle = MonoStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                modifier = Modifier.fillMaxSize().padding(12.dp),
-                            )
-                        } else {
-                            Text(edited, style = MonoStyle, modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp))
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (editing) {
-                FilledTonalButton(onClick = { onSave(edited) }, enabled = !saving, shapes = ButtonDefaults.shapes()) { Text(if (saving) "Saving…" else "Save") }
-            } else if (!binary && writable && !truncated) {
-                TextButton(onClick = { editing = true }) { Text("Edit") }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
 }
 
