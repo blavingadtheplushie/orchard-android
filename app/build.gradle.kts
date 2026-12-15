@@ -16,8 +16,8 @@ android {
         applicationId = "ink.blavingad.orchard"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.5.2"
+        versionCode = 15
+        versionName = "0.5.3"
         vectorDrawables { useSupportLibrary = true }
     }
 

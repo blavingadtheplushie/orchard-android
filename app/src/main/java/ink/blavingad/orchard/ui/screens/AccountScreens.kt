@@ -276,23 +276,33 @@ fun SettingsScreen(onAddAccount: () -> Unit, viewModel: SettingsViewModel = hilt
         ) {
             active?.let { a ->
                 item(key = "me") {
-                    OrchardCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(a, 56)
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(a.displayName ?: a.username ?: "You", style = MaterialTheme.typography.titleLarge)
-                                Text(
-                                    listOfNotNull(a.email ?: a.username, a.host).joinToString(" · "),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                                )
+                    // A primaryContainer can be light even in a dark Material You
+                    // scheme. Provide its matching content colour explicitly.
+                    CompositionLocalProvider(
+                        LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
+                        OrchardCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Avatar(a, 56)
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        a.displayName ?: a.username ?: "You",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                    Text(
+                                        listOfNotNull(a.email ?: a.username, a.host).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
                             }
-                        }
-                        FilledTonalButton(onClick = { runCatching { uri.openUri(a.baseUrl) } }, shapes = ButtonDefaults.shapes()) {
-                            Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Open dashboard")
+                            FilledTonalButton(onClick = { runCatching { uri.openUri(a.baseUrl) } }, shapes = ButtonDefaults.shapes()) {
+                                Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Open dashboard")
+                            }
                         }
                     }
                 }
