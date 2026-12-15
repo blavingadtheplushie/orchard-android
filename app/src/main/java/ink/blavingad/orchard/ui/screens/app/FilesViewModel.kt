@@ -52,7 +52,7 @@ class FilesViewModel @Inject constructor(
     private val apiFactory: ApiFactory,
     @ApplicationContext private val context: Context,
 ) : OrchardViewModel() {
-    private val deploymentId: String = savedState["id"] ?: ""
+    private val deploymentId: String = checkNotNull(savedState["deploymentId"])
     private val _state = MutableStateFlow(FilesUiState())
     val state: StateFlow<FilesUiState> = _state.asStateFlow()
     private var loadGeneration = 0
