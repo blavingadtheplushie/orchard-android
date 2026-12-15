@@ -67,7 +67,12 @@ class FilesViewModel @Inject constructor(
             try {
                 val api = apiFactory.api()
                 val dep = api.deployment(deploymentId)
-                val selected = pod ?: dep.pods.firstOrNull { it.status == "running" } ?: dep.pods.firstOrNull()
+                // The file browser uses the same live pod endpoint as Orchard's web UI.
+                // Unlike the deployment detail, this endpoint returns a bare JSON array.
+                val pods = api.deploymentPods(deploymentId)
+                val selected = pod?.let { chosen -> pods.firstOrNull { it.name == chosen.name } }
+                    ?: pods.firstOrNull { it.status == "ready" || it.status == "running" }
+                    ?: pods.firstOrNull()
                 if (selected == null) {
                     _state.value = FilesUiState(loading = false, deployment = dep, error = "No pod is available. Start the app to browse its files.")
                     return@launch
@@ -77,7 +82,7 @@ class FilesViewModel @Inject constructor(
                 _state.value = _state.value.copy(
                     loading = false,
                     deployment = dep,
-                    pods = dep.pods,
+                    pods = pods,
                     selectedPod = selected,
                     path = listing.path,
                     listing = listing,

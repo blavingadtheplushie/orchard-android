@@ -25,6 +25,7 @@ import ink.blavingad.orchard.data.model.Me
 import ink.blavingad.orchard.data.model.PodFileContent
 import ink.blavingad.orchard.data.model.PodFileListing
 import ink.blavingad.orchard.data.model.PodFileWrite
+import ink.blavingad.orchard.data.model.Pod
 import ink.blavingad.orchard.data.model.MetricsResponse
 import ink.blavingad.orchard.data.model.Overview
 import ink.blavingad.orchard.data.model.Project
@@ -91,6 +92,9 @@ interface OrchardApi {
 
     @DELETE("deployments/{id}")
     suspend fun deleteDeployment(@Path("id") id: String): Response<ResponseBody>
+
+    @GET("deployments/{id}/pods")
+    suspend fun deploymentPods(@Path("id") id: String): List<Pod>
 
     @POST("deployments/{id}/restart")
     suspend fun restart(@Path("id") id: String, @Body body: EmptyBody = EmptyBody()): Response<ResponseBody>
